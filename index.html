@@ -489,174 +489,6 @@
                 transform: scale(1);
             }
         }
-        /* ================= 靈動模式（盤面動態） ================= */
-
-        .btn-live {
-            background: linear-gradient(135deg, #4A2E6F, #8B1D1D);
-            display: none;
-        }
-
-        .btn-live:hover {
-            background: linear-gradient(135deg, #5A3A85, #A32222);
-        }
-
-        .btn-live.active {
-            box-shadow: 0 0 12px rgba(74, 46, 111, 0.55);
-        }
-
-        .tianpan-box .tianpan-table {
-            position: relative;
-            z-index: 1;
-        }
-
-        body.live-mode .tianpan-table {
-            box-shadow: 0 0 24px rgba(184, 134, 11, 0.25);
-        }
-
-        /* 天盤中央旋轉光環 */
-        .heaven-halo {
-            position: absolute;
-            border-radius: 50%;
-            border: 1px dashed transparent;
-            pointer-events: none;
-            z-index: 0;
-            transform: translate(-50%, -50%);
-            display: none;
-        }
-
-        body.live-mode .heaven-halo {
-            display: block;
-            border-color: rgba(184, 134, 11, 0.5);
-            box-shadow: 0 0 30px rgba(184, 134, 11, 0.15), inset 0 0 40px rgba(184, 134, 11, 0.08);
-            animation: halo-spin 30s linear infinite;
-        }
-
-        @keyframes halo-spin {
-            to { transform: translate(-50%, -50%) rotate(360deg); }
-        }
-
-        /* 十二宮金光循環（依環形順序延遲，光點順時針流轉） */
-        body.live-mode .tp-branch {
-            animation: ring-pulse 3.6s linear infinite;
-            animation-delay: calc(var(--ring-i, 0) * 0.3s);
-        }
-
-        @keyframes ring-pulse {
-            0%, 12%, 100% { box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.03); }
-            5% { box-shadow: inset 0 0 14px rgba(139, 29, 29, 0.3), 0 0 12px rgba(184, 134, 11, 0.5); }
-        }
-
-        /* 十二神飛舞：浮動 + 吉凶光暈 */
-        .god-sprite, .cell-sprite { display: inline-block; }
-
-        body.live-mode .god-sprite.god-ji {
-            color: #7A5C00;
-            animation: god-float calc(2.4s + var(--ring-i, 0) * 0.2s) ease-in-out infinite alternate,
-                       aura-ji 2.8s ease-in-out infinite;
-        }
-
-        body.live-mode .god-sprite.god-xiong {
-            color: #7A1010;
-            animation: god-float calc(2.6s + var(--ring-i, 0) * 0.22s) ease-in-out infinite alternate,
-                       aura-xiong 3.1s ease-in-out infinite;
-        }
-
-        @keyframes god-float {
-            from { transform: translateY(1px) rotate(-2deg); }
-            to { transform: translateY(-4px) rotate(2deg); }
-        }
-
-        @keyframes aura-ji {
-            0%, 100% { text-shadow: 0 0 2px rgba(184, 134, 11, 0.2); }
-            50% { text-shadow: 0 0 10px rgba(184, 134, 11, 0.85), 0 0 18px rgba(184, 134, 11, 0.4); }
-        }
-
-        @keyframes aura-xiong {
-            0%, 100% { text-shadow: 0 0 2px rgba(139, 29, 29, 0.2); }
-            50% { text-shadow: 0 0 10px rgba(198, 40, 40, 0.8), 0 0 18px rgba(198, 40, 40, 0.35); }
-        }
-
-        /* 三傳流動：初→中→末 逐列傳遞 */
-        body.live-mode .sanchuan-table tr.chuan-0 td { animation: chuan-glow 3s ease-in-out infinite; }
-        body.live-mode .sanchuan-table tr.chuan-1 td { animation: chuan-glow 3s ease-in-out infinite 1s; }
-        body.live-mode .sanchuan-table tr.chuan-2 td { animation: chuan-glow 3s ease-in-out infinite 2s; }
-
-        @keyframes chuan-glow {
-            0%, 40%, 100% { background-color: transparent; }
-            15% { background-color: rgba(184, 134, 11, 0.18); box-shadow: inset 0 0 10px rgba(139, 29, 29, 0.15); }
-        }
-
-        /* 四課互動：剋者出擊、被剋者受震 */
-        body.live-mode .cell-sprite.strike-down { animation: strike-down 2.8s ease-in-out infinite; }
-        body.live-mode .cell-sprite.strike-up { animation: strike-up 2.8s ease-in-out infinite; }
-        body.live-mode .cell-sprite.take-hit { animation: take-hit 2.8s ease-in-out infinite; }
-
-        @keyframes strike-down {
-            0%, 60% { transform: translateY(0); }
-            68% { transform: translateY(-3px); }
-            74% { transform: translateY(6px); }
-            82%, 100% { transform: translateY(0); }
-        }
-
-        @keyframes strike-up {
-            0%, 60% { transform: translateY(0); }
-            68% { transform: translateY(3px); }
-            74% { transform: translateY(-6px); }
-            82%, 100% { transform: translateY(0); }
-        }
-
-        @keyframes take-hit {
-            0%, 74% { transform: translateX(0); }
-            78% { transform: translateX(-2px); }
-            82% { transform: translateX(2px); }
-            86% { transform: translateX(-1px); }
-            90%, 100% { transform: translateX(0); }
-        }
-
-        body.live-mode .sk-arrow {
-            display: block;
-            animation: arrow-flash 2.8s ease-in-out infinite;
-        }
-
-        @keyframes arrow-flash {
-            0%, 60%, 100% { opacity: 0.55; }
-            72% { opacity: 1; box-shadow: 0 0 8px rgba(139, 29, 29, 0.5); }
-        }
-
-        /* 空亡：幽靈式忽隱忽現 */
-        body.live-mode .kw-hollow { animation: ghost-flicker 2.2s ease-in-out infinite; }
-
-        @keyframes ghost-flicker {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.45; }
-        }
-
-        /* 氛圍粒子層 */
-        .spirit-layer {
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            overflow: hidden;
-            display: none;
-            z-index: 5;
-        }
-
-        body.live-mode .spirit-layer { display: block; }
-
-        .spirit-p {
-            position: absolute;
-            bottom: -20px;
-            color: rgba(184, 134, 11, 0.7);
-            animation: spirit-rise linear infinite;
-        }
-
-        @keyframes spirit-rise {
-            0% { transform: translateY(0) translateX(0); opacity: 0; }
-            12% { opacity: 0.85; }
-            35% { transform: translateY(-280px) translateX(10px); }
-            60% { transform: translateY(-480px) translateX(-8px); opacity: 0.5; }
-            100% { transform: translateY(-820px) translateX(6px); opacity: 0; }
-        }
         /* 💰 廣告區塊與測試顯形樣式 */
         
         .ad-container {
@@ -755,7 +587,6 @@
         <button class="btn-primary" style="margin-left:10px;" onclick="triggerEngine()">起 課</button>
         <button id="btn-qi" class="btn-toggle-qi" onclick="toggleQiMode()">👁️ 開啟氣數透視</button>
         <button id="btn-copy" class="btn-primary btn-copy" onclick="copyChartData()">📋 複製盤面給AI</button>
-        <button id="btn-live" class="btn-primary btn-live" onclick="toggleLiveMode()">☯ 讓盤面動起來</button>
     </div>
 
     <div class="ad-container">
@@ -930,129 +761,6 @@
             }
         }
 
-        function toggleLiveMode() {
-            const body = document.body;
-            const btn = document.getElementById('btn-live');
-            const container = document.getElementById('shipan-container');
-            if (body.classList.contains('live-mode')) {
-                body.classList.remove('live-mode');
-                btn.classList.remove('active');
-                btn.innerHTML = '☯ 讓盤面動起來';
-                return;
-            }
-            prepareLiveMode(container);
-            body.classList.add('live-mode');
-            btn.classList.add('active');
-            btn.innerHTML = '⏸ 收回靈動';
-        }
-
-        function prepareLiveMode(container) {
-            // 每次起課會清空容器，以粒子層作為「已編排」的標記
-            if (container.querySelector('.spirit-layer')) return;
-            container.style.position = 'relative';
-            container.style.overflow = 'hidden';
-
-            // ── 天地盤：計算十二宮的環形順序（依格子相對盤心的角度，順時針） ──
-            const tpTable = container.querySelector('.tianpan-table');
-            if (tpTable) {
-                const rect = tpTable.getBoundingClientRect();
-                const cx = rect.left + rect.width / 2;
-                const cy = rect.top + rect.height / 2;
-                const angleOf = td => {
-                    const r = td.getBoundingClientRect();
-                    // 以正上方為 0 度，順時針遞增
-                    const ang = Math.atan2(r.left + r.width / 2 - cx, -(r.top + r.height / 2 - cy));
-                    return (ang + Math.PI * 2) % (Math.PI * 2);
-                };
-                const cells = Array.from(tpTable.querySelectorAll('td.tp-god, td.tp-branch'));
-                ['tp-god', 'tp-branch'].forEach(cls => {
-                    cells.filter(td => td.classList.contains(cls))
-                        .sort((a, b) => angleOf(a) - angleOf(b))
-                        .forEach((td, i) => td.style.setProperty('--ring-i', i));
-                });
-
-                // 十二神分吉凶，包進 sprite 以便浮動（table cell 直接 transform 不可靠）
-                const jiGods = ['貴', '合', '龍', '常', '陰', '后'];
-                cells.filter(td => td.classList.contains('tp-god')).forEach(td => {
-                    const ch = td.innerText.trim().charAt(0);
-                    const span = document.createElement('span');
-                    span.className = 'god-sprite ' + (jiGods.includes(ch) ? 'god-ji' : 'god-xiong');
-                    while (td.firstChild) span.appendChild(td.firstChild);
-                    td.appendChild(span);
-                });
-
-                // 盤心旋轉光環（透過中央空格透出）
-                const box = container.querySelector('.tianpan-box');
-                if (box) {
-                    box.style.position = 'relative';
-                    const halo = document.createElement('div');
-                    halo.className = 'heaven-halo';
-                    const boxRect = box.getBoundingClientRect();
-                    const size = Math.min(rect.width, rect.height) * 0.55;
-                    halo.style.width = size + 'px';
-                    halo.style.height = size + 'px';
-                    halo.style.left = (rect.left - boxRect.left + rect.width / 2) + 'px';
-                    halo.style.top = (rect.top - boxRect.top + rect.height / 2) + 'px';
-                    box.insertBefore(halo, tpTable);
-                }
-            }
-
-            // ── 三傳：初→中→末 逐列標記 ──
-            const scTable = container.querySelector('.sanchuan-table');
-            if (scTable) {
-                scTable.querySelectorAll('tr').forEach((tr, i) => tr.classList.add('chuan-' + i));
-            }
-
-            // ── 四課：依剋/賊箭頭編排出擊與受擊 ──
-            const wrapCell = td => {
-                let s = td.querySelector(':scope > .cell-sprite');
-                if (!s) {
-                    s = document.createElement('span');
-                    s.className = 'cell-sprite';
-                    while (td.firstChild) s.appendChild(td.firstChild);
-                    td.appendChild(s);
-                }
-                return s;
-            };
-            const skTable = container.querySelector('.sike-table');
-            if (skTable) {
-                const rows = skTable.querySelectorAll('tr');
-                if (rows.length >= 3) {
-                    const topCells = rows[1].querySelectorAll('td');
-                    const botCells = rows[2].querySelectorAll('td');
-                    topCells.forEach((tCell, i) => {
-                        const arrow = tCell.querySelector('.sk-arrow');
-                        const bCell = botCells[i];
-                        if (!arrow || !bCell) return;
-                        if (arrow.innerText.includes('剋')) {
-                            wrapCell(tCell).classList.add('strike-down');
-                            wrapCell(bCell).classList.add('take-hit');
-                        } else if (arrow.innerText.includes('賊')) {
-                            wrapCell(bCell).classList.add('strike-up');
-                            wrapCell(tCell).classList.add('take-hit');
-                        }
-                    });
-                }
-            }
-
-            // ── 氛圍粒子層 ──
-            const layer = document.createElement('div');
-            layer.className = 'spirit-layer';
-            const glyphs = ['✦', '✧', '•', '◦'];
-            const count = window.innerWidth < 768 ? 10 : 16;
-            for (let i = 0; i < count; i++) {
-                const p = document.createElement('span');
-                p.className = 'spirit-p';
-                p.innerText = glyphs[i % glyphs.length];
-                p.style.left = (4 + Math.random() * 92) + '%';
-                p.style.fontSize = (8 + Math.random() * 10) + 'px';
-                p.style.animationDuration = (6 + Math.random() * 7) + 's';
-                p.style.animationDelay = (Math.random() * 8) + 's';
-                layer.appendChild(p);
-            }
-            container.appendChild(layer);
-        }
-
         function determineDaytime(year, month, day, hour, minute, rule) {
             const timeDecimal = hour + minute / 60;
             if (rule === 'traditional') {
@@ -1081,15 +789,12 @@
             const container = document.getElementById('shipan-container');
             const btnQi = document.getElementById('btn-qi');
             const btnCopy = document.getElementById('btn-copy');
-            const btnLive = document.getElementById('btn-live');
             const loading = document.getElementById('loading');
 
             // 隱藏舊按鈕與容器，並瞬間清空舊盤面避免疊加
             container.style.display = "none";
             btnQi.style.display = "none";
             btnCopy.style.display = "none";
-            btnLive.style.display = "none";
-            document.body.classList.remove('live-mode');
             container.innerHTML = "";
             loading.innerHTML = "式盤推演中，請稍候...";
             loading.style.display = "block";
@@ -1268,9 +973,6 @@
                 btnQi.classList.remove('active');
                 btnQi.innerHTML = '👁️ 開啟氣數透視';
                 btnCopy.style.display = "block";
-                btnLive.style.display = "block";
-                btnLive.classList.remove('active');
-                btnLive.innerHTML = '☯ 讓盤面動起來';
 
                 // 自動捲動至盤面，行動裝置上尤其重要（結果常在畫面外）
                 container.scrollIntoView({ behavior: 'smooth', block: 'start' });
