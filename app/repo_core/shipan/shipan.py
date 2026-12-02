@@ -1,3 +1,4 @@
+import datetime
 import regex
 import json
 from prettytable import PrettyTable
@@ -37,7 +38,9 @@ def 干Of寄宫(d):
 class ShiPan():
 
     def __init__(self, year, month, day, hour, minutes,
-                 second, 月将, 占时, 昼占=True, 占测的事="", 性别=0, 生年=2018):
+                 second, 月将, 占时, 昼占=True, 占测的事="", 性别=0, 生年=2018,
+                 节气时间=None, 日界="zi_start", 时间说明=None):
+        # year..second 為占時時間（當地時鐘）；节气时间 為 UTC+8 曆法時刻，見 GetLi 說明
         self.year = year
         self.month = month
         self.day = day
@@ -50,8 +53,15 @@ class ShiPan():
         self.占测的事 = 占测的事
         self.性别 = 性别
         self.生年 = 生年
-        self.四柱与节气 = GetLi(year, month, day, hour, minutes, second)
-        self.moonMansion = getMoonMansion(year, month, day, hour, minutes, second)
+        self.节气时间 = 节气时间
+        self.日界 = 日界
+        self.时间说明 = 时间说明
+        self.四柱与节气 = GetLi(year, month, day, hour, minutes, second,
+                           节气时间=节气时间, 日界=日界)
+        __月宿时间 = 节气时间 if 节气时间 is not None else datetime.datetime(
+            year, month, day, hour, minutes, second)
+        self.moonMansion = getMoonMansion(__月宿时间.year, __月宿时间.month, __月宿时间.day,
+                                          __月宿时间.hour, __月宿时间.minute, __月宿时间.second)
         self.占日 = self.四柱与节气[2]
         self.空亡 = self.__空亡
         self.tp = TianPan(self.yueJiang, self.zhanShi)
@@ -201,6 +211,8 @@ class ShiPan():
                                                             self.hour,
                                                             self.minutes,
                                                             self.second)
+        if self.时间说明:
+            __spHeader = "{}<div>{}</div>".format(__spHeader, self.时间说明)
         __spHeader = "{}<div>占事：{}</div>".format(__spHeader, self.占测的事)
         __spHeader = "{}<div>四柱：{} {} {} {}</div><div>{}</div><div>{}</div>".format(
                                                         __spHeader,
@@ -992,9 +1004,11 @@ class 天将盘():
 
 class MinGPan(ShiPan):
     def __init__(self, year, month, day, hour, minutes,
-                 second, 月将, 占时, 昼占=True, 占测的事="", 性别=0, 生年=2018):
+                 second, 月将, 占时, 昼占=True, 占测的事="", 性别=0, 生年=2018,
+                 节气时间=None, 日界="zi_start", 时间说明=None):
         super().__init__(year, month, day, hour, minutes,
-                         second, 月将, 占时, 昼占, 占测的事, 性别=性别, 生年=生年)
+                         second, 月将, 占时, 昼占, 占测的事, 性别=性别, 生年=生年,
+                         节气时间=节气时间, 日界=日界, 时间说明=时间说明)
         self.命宫 = self.四柱与节气[0].支
         self.三限 = self.__三限
         self.大运流年 = self.__大运流年()

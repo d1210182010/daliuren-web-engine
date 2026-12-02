@@ -1,57 +1,88 @@
-import sys
-import os
-
 from opencc import OpenCC
 from app.repo_core.common import GetLi, GetShiChen, DiZHiList
 from app.repo_core.shipan.shipan import ShiPan, MinGPan
 from app.repo_core.ganzhiwuxin import 支
+from app.services.time_basis import build_time_basis
+
+# OpenCC 建構時需載入字典檔，共用單一實例避免每次請求重複載入
+_CC = OpenCC('s2t')
+
+_ZHAN_SHI_BASIS_LABEL = {"civil": "民用時間", "local_mean": "地方平太陽時", "true_solar": "真太陽時"}
+_DAY_NIGHT_LABEL = {"manual": "手動指定", "maoyou": "傳統卯酉", "horizon": "天文日出日落"}
+_DAY_BOUNDARY_LABEL = {"zi_start": "子初換日", "zi_zheng": "子正換日"}
+
+
+def _to_traditional(s) -> str:
+    if not s:
+        return ""
+    res = _CC.convert(str(s))
+    res = res.replace('後', '后')
+    res = res.replace('佔', '占')
+    res = res.replace('醜', '丑')
+    return res
+
+
+def build_request_time_basis(req_data):
+    return build_time_basis(
+        req_data.year, req_data.month, req_data.day,
+        req_data.hour, req_data.minute, req_data.second,
+        timezone=req_data.timezone,
+        longitude=req_data.longitude, latitude=req_data.latitude,
+        zhan_shi_basis=req_data.zhan_shi_basis,
+        day_boundary=req_data.day_boundary,
+        day_night_rule=req_data.day_night_rule,
+        is_daytime=req_data.is_daytime,
+    )
+
+
+def _time_note(tb) -> str:
+    # 注意：日期前不可有空白，前端以「名稱 空白 日期」的格式辨識節氣
+    parts = ["時間基準：{}（{}）".format(_ZHAN_SHI_BASIS_LABEL[tb.zhan_shi_basis],
+                                    tb.zhan_shi_time.strftime("%Y-%m-%d %H:%M:%S"))]
+    parts.append("民用時間：{}（{}）".format(tb.civil.strftime("%Y-%m-%d %H:%M:%S"), tb.timezone))
+    if tb.longitude is not None:
+        parts.append("經度 {:.2f}°".format(tb.longitude))
+    parts.append(_DAY_BOUNDARY_LABEL[tb.day_boundary])
+    day_night = "晝夜判定：{}".format(_DAY_NIGHT_LABEL[tb.day_night_rule])
+    if tb.day_night_rule == "horizon":
+        day_night += "（日出 {}，日落 {}）".format(
+            tb.sunrise.strftime("%H:%M") if tb.sunrise else "無",
+            tb.sunset.strftime("%H:%M") if tb.sunset else "無")
+    parts.append(day_night)
+    return "；".join(parts)
+
 
 def _get_engine_object(req_data):
-    li_data = GetLi(
-        req_data.year, req_data.month, req_data.day, 
-        req_data.hour, req_data.minute, req_data.second
+    tb = build_request_time_basis(req_data)
+    t = tb.zhan_shi_time
+    li_data = GetLi(t.year, t.month, t.day, t.hour, t.minute, t.second,
+                    节气时间=tb.calendar_time, 日界=tb.day_boundary)
+    yuejiang_str = DiZHiList[li_data[4].num - 1]
+    zhanshi_str = DiZHiList[GetShiChen(t.hour).num - 1]
+
+    cls = MinGPan if req_data.is_mingpan else ShiPan
+    sp = cls(
+        t.year, t.month, t.day, t.hour, t.minute, t.second,
+        yuejiang_str, zhanshi_str, tb.is_daytime,
+        req_data.query_matter, req_data.gender, req_data.birth_year,
+        节气时间=tb.calendar_time, 日界=tb.day_boundary, 时间说明=_time_note(tb),
     )
-    yuejiang_obj = li_data[4] 
-    yuejiang_str = DiZHiList[yuejiang_obj.num - 1]
-    zhanshi_obj = GetShiChen(req_data.hour)
-    zhanshi_str = DiZHiList[zhanshi_obj.num - 1]
-    
-    if req_data.is_mingpan:
-        return MinGPan(
-            req_data.year, req_data.month, req_data.day, 
-            req_data.hour, req_data.minute, req_data.second, 
-            yuejiang_str, zhanshi_str, req_data.is_daytime,
-            req_data.query_matter, req_data.gender, req_data.birth_year
-        )
-    else:
-        return ShiPan(
-            req_data.year, req_data.month, req_data.day, 
-            req_data.hour, req_data.minute, req_data.second, 
-            yuejiang_str, zhanshi_str, req_data.is_daytime,
-            req_data.query_matter, req_data.gender, req_data.birth_year
-        )
+    return sp, tb
+
+
+def generate_shipan_with_time_basis(req_data):
+    """回傳 (HTML 盤面, 時間基準 dict)。"""
+    sp, tb = _get_engine_object(req_data)
+    return _to_traditional(sp.toHml), tb.to_dict()
+
 
 def generate_shipan(req_data) -> str:
-    sq = _get_engine_object(req_data)
-    cc = OpenCC('s2t')
-    html_content = cc.convert(sq.toHml)
-    html_content = html_content.replace('後', '后')
-    html_content = html_content.replace('佔', '占')
-    html_content = html_content.replace('醜', '丑')
-    return html_content
+    return generate_shipan_with_time_basis(req_data)[0]
+
 
 def generate_shipan_json(req_data) -> dict:
-    sp = _get_engine_object(req_data)
-    cc = OpenCC('s2t')
-    
-    def clean_str(s):
-        if not s:
-            return ""
-        res = cc.convert(str(s))
-        res = res.replace('後', '后')
-        res = res.replace('佔', '占')
-        res = res.replace('醜', '丑')
-        return res
+    sp, tb = _get_engine_object(req_data)
+    clean_str = _to_traditional
 
     kw_list = [clean_str(k) for k in sp.空亡]
 
@@ -67,12 +98,12 @@ def generate_shipan_json(req_data) -> dict:
 
     return {
         "basic_info": {
-            "time": f"{sp.year}-{sp.month:02d}-{sp.day:02d} {sp.hour:02d}:{sp.minutes:02d}:{sp.second:02d}",
+            "time": tb.civil.strftime("%Y-%m-%d %H:%M:%S"),
             "four_pillars": {
-                "year": clean_str(sp.四柱與節氣[0] if hasattr(sp, '四柱與節氣') else sp.四柱停靠 if False else sp.四柱与节气[0]),
+                "year": clean_str(sp.四柱与节气[0]),
                 "month": clean_str(sp.四柱与节气[1]),
                 "day": clean_str(sp.四柱与节气[2]),
-                "hour": clean_str(sp.四柱with_term if False else sp.四柱隔 if False else sp.四柱与节气[3])
+                "hour": clean_str(sp.四柱与节气[3])
             },
             "solar_terms": {
                 "current": clean_str(sp.四柱与节气[7]),
@@ -84,6 +115,7 @@ def generate_shipan_json(req_data) -> dict:
             "day_night": "晝占" if sp.昼占 else "夜占",
             "kong_wang": kw_list
         },
+        "time_basis": tb.to_dict(),
         "san_chuan": {
             "chu": {
                 "liu_qin": clean_str(sp.sc.六亲[0]),
@@ -108,10 +140,10 @@ def generate_shipan_json(req_data) -> dict:
             }
         },
         "si_ke": {
-            "ke1": { "ke_shang": clean_str(sp.sk.干阳神), "ke_xia": clean_str(sp.sk.干), "tian_jiang": clean_str(sp.tianJiang[sp.sk.干阳神]) },
-            "ke2": { "ke_shang": clean_str(sp.sk.干陰神 if hasattr(sp.sk, '干陰神') else sp.sk.干阴神), "ke_xia": clean_str(sp.sk.干阳神), "tian_jiang": clean_str(sp.tianJiang[sp.sk.干阴神]) },
-            "ke3": { "ke_shang": clean_str(sp.sk.支阳神), "ke_xia": clean_str(sp.sk.支), "tian_jiang": clean_str(sp.tianJiang[sp.sk.支阳神]) },
-            "ke4": { "ke_shang": clean_str(sp.sk.支阴神), "ke_xia": clean_str(sp.sk.支阳神), "tian_jiang": clean_str(sp.tianJiang[sp.sk.支阴神]) }
+            "ke1": {"ke_shang": clean_str(sp.sk.干阳神), "ke_xia": clean_str(sp.sk.干), "tian_jiang": clean_str(sp.tianJiang[sp.sk.干阳神])},
+            "ke2": {"ke_shang": clean_str(sp.sk.干阴神), "ke_xia": clean_str(sp.sk.干阳神), "tian_jiang": clean_str(sp.tianJiang[sp.sk.干阴神])},
+            "ke3": {"ke_shang": clean_str(sp.sk.支阳神), "ke_xia": clean_str(sp.sk.支), "tian_jiang": clean_str(sp.tianJiang[sp.sk.支阳神])},
+            "ke4": {"ke_shang": clean_str(sp.sk.支阴神), "ke_xia": clean_str(sp.sk.支阳神), "tian_jiang": clean_str(sp.tianJiang[sp.sk.支阴神])}
         },
         "tian_di_pan": tian_di_pan_data,
         "格局": [clean_str(g) for g in sp.格局]
