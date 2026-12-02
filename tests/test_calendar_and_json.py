@@ -68,6 +68,13 @@ def test_json_endpoint_matches_readme_example():
     assert info["solar_terms"] == {
         "current": "立夏 2026-05-05 19:48:42",
         "next": "小滿 2026-05-21 08:36:44",
+        "previous_solar_term": "立夏 2026-05-05 19:48:42",
+        "next_solar_term": "小滿 2026-05-21 08:36:44",
+        "previous_jie": "立夏 2026-05-05 19:48:42",
+        "next_jie": "芒種 2026-06-05 23:48:23",
+        "previous_zhongqi": "穀雨 2026-04-20 09:39:03",
+        "next_zhongqi": "小滿 2026-05-21 08:36:44",
+        "yue_jiang_effective_at": "2026-04-20 09:39:03",
     }
     sc = data["san_chuan"]
     assert (sc["chu"]["di_zhi"], sc["chu"]["tian_jiang"], sc["chu"]["is_kong_wang"]) == ("辰", "合", True)

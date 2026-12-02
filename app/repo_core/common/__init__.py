@@ -94,13 +94,11 @@ def GetLi(y, m, d, h, minu, sec):
             年柱 = 年柱 + 1
         月柱 = 月柱 + 偏差
 
-    # 月將：先取「月支六合之支」，再依「是否已過氣」微調（保留你原本規則）
-    for i in ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"]:
-        if 月柱.支.六合(支(i)):
-            月将 = 支(i)
-            break
-    if 占时Time < 气Time:
-        月将 = 月将 + 1
+    # 月將：直接由起課時刻之前最近一個已交接的「中氣」決定，不經月柱。
+    # 中氣 num 1 雨水→亥、3 春分→戌……21 冬至→丑、23 大寒→子（每過一個中氣逆退一位）。
+    已過中气 = [term for term in terms if term[1] % 2 == 1 and term[2] <= now]
+    换将_name, 换将_num, 换将Time = 已過中气[-1]
+    月将 = 支("亥") + (-((换将_num - 1) // 2))
 
     时辰 = GetShiChen(h)
     # 23 點起為「第二日子時」（見 GetShiChen 說明）：先換日，時干再依換日後的日干以五鼠遁推算。
@@ -120,20 +118,40 @@ def GetLi(y, m, d, h, minu, sec):
 
     时柱 = 干支(子时天干 + (时辰 - 支("子")), 时辰)
 
-    # [7] 起課時刻之前最近的一個節氣（節或中氣），[8] 起課時刻之後的下一個中氣（下次換將）。
-    # [5]、[6] 維持原意（本月的節與其後的中氣），供既有 HTML 盤面使用。
-    当前_name, _, 当前Time = [term for term in terms if term[2] <= now][-1]
-    下一气_name, _, 下一气Time = next(
-        term for term in terms if term[1] % 2 == 1 and term[2] > now
-    )
-    当前节气 = "{} {}".format(
-        当前_name, datetime.datetime.strftime(当前Time, "%Y-%m-%d %H:%M:%S")
-    )
-    下一中气 = "{} {}".format(
-        下一气_name, datetime.datetime.strftime(下一气Time, "%Y-%m-%d %H:%M:%S")
-    )
+    # [7] 起課時刻之前最近的一個節氣（節或中氣），[8] 起課時刻之後的下一個中氣（下次換將），
+    # [9] 完整的節氣邊界（JSON 用）。[5]、[6] 維持原意（本月的節與其後的中氣），供既有 HTML 盤面使用。
+    # 註：節氣時刻來自 eacal，為 UTC+8；起課時間也視為 UTC+8。
+    def fmt(term):
+        return "{} {}".format(term[0], datetime.datetime.strftime(term[2], "%Y-%m-%d %H:%M:%S"))
 
-    return [年柱, 月柱, 日柱, 时柱, 月将, 节, 气, 当前节气, 下一中气]
+    def 之前(cond):
+        return [term for term in terms if cond(term) and term[2] <= now][-1]
+
+    def 之後(cond):
+        return next(term for term in terms if cond(term) and term[2] > now)
+
+    def 是节(term):
+        return term[1] % 2 == 0
+
+    def 是气(term):
+        return term[1] % 2 == 1
+
+    def 任一(term):
+        return True
+
+    当前节气 = fmt(之前(任一))
+    下一中气 = fmt(之後(是气))
+    节气边界 = {
+        "previous_solar_term": fmt(之前(任一)),
+        "next_solar_term": fmt(之後(任一)),
+        "previous_jie": fmt(之前(是节)),
+        "next_jie": fmt(之後(是节)),
+        "previous_zhongqi": fmt(之前(是气)),
+        "next_zhongqi": fmt(之後(是气)),
+        "yue_jiang_effective_at": datetime.datetime.strftime(换将Time, "%Y-%m-%d %H:%M:%S"),
+    }
+
+    return [年柱, 月柱, 日柱, 时柱, 月将, 节, 气, 当前节气, 下一中气, 节气边界]
 
 
 

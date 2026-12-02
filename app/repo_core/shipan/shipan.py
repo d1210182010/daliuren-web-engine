@@ -994,7 +994,7 @@ class MinGPan(ShiPan):
     def __init__(self, year, month, day, hour, minutes,
                  second, 月将, 占时, 昼占=True, 占测的事="", 性别=0, 生年=2018):
         super().__init__(year, month, day, hour, minutes,
-                         second, 月将, 占时, 昼占, 占测的事, 性别=0, 生年=生年)
+                         second, 月将, 占时, 昼占, 占测的事, 性别=性别, 生年=生年)
         self.命宫 = self.四柱与节气[0].支
         self.三限 = self.__三限
         self.大运流年 = self.__大运流年()
