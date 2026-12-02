@@ -1,5 +1,10 @@
 from pydantic import BaseModel, Field
-from typing import Optional, List, Dict
+from typing import Any, Optional, List, Dict
+
+try:
+    from typing import Literal
+except ImportError:  # pragma: no cover
+    from typing_extensions import Literal
 
 class ShiPanRequest(BaseModel):
     year: int = Field(..., ge=1920, le=2100, description="起課年份")
@@ -12,14 +17,27 @@ class ShiPanRequest(BaseModel):
     # 專屬參數
     gender: int = Field(0, description="0: 男, 1: 女")
     birth_year: int = Field(..., ge=1920, le=2100, description="求測者出生年 (本命)")
-    is_daytime: bool = Field(True, description="是否為晝占 (影響貴人順逆)")
+    is_daytime: Optional[bool] = Field(None, description="手動指定晝占 (True) 或夜占 (False)；提供時預設採用 manual 晝夜判定")
     is_mingpan: bool = Field(False, description="是否為命局 (False為事占)")
     query_matter: str = Field("", description="占測之事 (捕捉意念)")
+
+    # 時間基準與流派
+    timezone: Optional[str] = Field(None, description="輸入時間所屬時區（IANA 名稱，例如 Asia/Taipei）；未填沿用 UTC+8")
+    longitude: Optional[float] = Field(None, ge=-180, le=180, description="起課地經度，東經為正")
+    latitude: Optional[float] = Field(None, ge=-90, le=90, description="起課地緯度，北緯為正")
+    zhan_shi_basis: Literal["civil", "local_mean", "true_solar"] = Field(
+        "civil", description="占時取法：civil 民用時間、local_mean 地方平太陽時、true_solar 真太陽時（後兩者需要經度）")
+    day_boundary: Literal["zi_start", "zi_zheng"] = Field(
+        "zi_start", description="換日：zi_start 子初換日（23 點）、zi_zheng 子正換日（午夜，晚子時依次日日干起時）")
+    day_night_rule: Optional[Literal["manual", "maoyou", "horizon"]] = Field(
+        None, description="晝夜判定：manual 用 is_daytime、maoyou 占時卯至申為晝、horizon 依經緯度計算日出日落。"
+                          "未填時：有 is_daytime 用 manual，否則用 maoyou")
 
 class ShiPanResponse(BaseModel):
     status: str
     message: str
     html_content: Optional[str] = None 
+    time_basis: Optional[Dict[str, Any]] = None
 
 # ==========================================================
 # 強型別 JSON-First 回傳模型
@@ -80,6 +98,7 @@ class TianDiPanState(BaseModel):
 
 class ShiPanJsonData(BaseModel):
     basic_info: BasicInfo = Field(..., description="基本曆法與空亡資訊")
+    time_basis: Optional[Dict[str, Any]] = Field(None, description="本課採用的時間基準、換日與晝夜規則")
     san_chuan: SanChuanData = Field(..., description="三傳事態軌跡數據")
     si_ke: SiKeData = Field(..., description="四課主客現狀數據")
     tian_di_pan: Dict[str, TianDiPanState] = Field(..., description="完整天地盤與十二神佈局 (地盤十二宮映射)")

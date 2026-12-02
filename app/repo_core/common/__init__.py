@@ -18,26 +18,36 @@ def GetShiChen(h):
     return 支(s)
 
 
+日界选项 = ("zi_start", "zi_zheng")
+
+
 # 取得占日的历法数据
 # 返回 四柱 月将
-def GetLi(y, m, d, h, minu, sec):
+#
+# y..sec：占時時間（當地時鐘，可為民用時間、地方平太陽時或真太陽時），決定日柱、時柱與占時。
+# 节气时间：與 eacal 節氣時刻比較用的 UTC+8 時間（不帶時區），決定年柱、月柱與月將；
+#           未提供時視為與占時時間相同（即假設占時時間就是 UTC+8，與舊版行為一致）。
+# 日界："zi_start" 子初換日（23 點起換日，時干依新日）；
+#       "zi_zheng" 子正換日（午夜換日；23 點的晚子時不換日，時干依次日日干起）。
+def GetLi(y, m, d, h, minu, sec, 节气时间=None, 日界="zi_start"):
+    if 日界 not in 日界选项:
+        raise ValueError("日界只接受 {}".format("、".join(日界选项)))
     timeString = "{0}-{1:02d}-{2:02d} {3:02d}:{4:02d}:{5:02d}".format(
         y, m, d, h, minu, sec
     )
 
     占时Time = datetime.datetime.strptime(timeString, "%Y-%m-%d %H:%M:%S")
+    now = 节气时间 if 节气时间 is not None else 占时Time
 
     # ====== 修正：用跨年( y-1, y, y+1 )節氣表找「節/氣」，避免年初節氣跳到隔年 ======
     c = eacal.EACal(zh_t=True)
 
     # 收集三年的節氣（name, num, time-naive）
     terms = []
-    for yy in (y - 1, y, y + 1):
+    for yy in (now.year - 1, now.year, now.year + 1):
         for name, num, t in c.get_annual_solar_terms(yy):
             terms.append((name, num, t.replace(tzinfo=None)))
     terms.sort(key=lambda x: x[2])
-
-    now = 占时Time
 
     # 找到 now 之前最近的一個「節」（num % 2 == 0），並取其後一個作為「氣」
     jie_idx = None
@@ -71,7 +81,9 @@ def GetLi(y, m, d, h, minu, sec):
     )
     # ====== 修正結束 ======
 
-    __年干支, __月干支, __日干支 = c.get_cycle_ymd(datetime.datetime(y, m, d))
+    # 年柱、月柱依曆法時刻的日期；日柱依占時時間的當地日期
+    __年干支, __月干支, _ = c.get_cycle_ymd(datetime.datetime(now.year, now.month, now.day))
+    _, _, __日干支 = c.get_cycle_ymd(datetime.datetime(y, m, d))
     年柱 = 干支(干(__年干支[0]), 支(__年干支[1]))
     月柱 = 干支(干(__月干支[0]), 支(__月干支[1]))
     日柱 = 干支(干(__日干支[0]), 支(__日干支[1]))
@@ -101,26 +113,32 @@ def GetLi(y, m, d, h, minu, sec):
     月将 = 支("亥") + (-((换将_num - 1) // 2))
 
     时辰 = GetShiChen(h)
-    # 23 點起為「第二日子時」（見 GetShiChen 說明）：先換日，時干再依換日後的日干以五鼠遁推算。
-    # 00:00–00:59 的子時，eacal 給的已經是當天日柱，不能再加一日。
+    # 子初換日：23 點起為「第二日子時」（見 GetShiChen 說明），先換日，時干再依換日後的日干以五鼠遁推算。
+    # 子正換日：日柱到午夜才換；23 點的晚子時日柱不變，時干依次日日干起。
+    # 兩者在 00:00–00:59 都不換日：eacal 給的已經是當天日柱。
+    起时日柱 = 日柱
     if h == 23:
-        日柱 = 日柱 + 1
-    if 日柱.干 == 干("甲") or 日柱.干 == 干("己"):
+        if 日界 == "zi_start":
+            日柱 = 日柱 + 1
+            起时日柱 = 日柱
+        else:
+            起时日柱 = 日柱 + 1
+    if 起时日柱.干 == 干("甲") or 起时日柱.干 == 干("己"):
         子时天干 = 干("甲")
-    if 日柱.干 == 干("乙") or 日柱.干 == 干("庚"):
+    if 起时日柱.干 == 干("乙") or 起时日柱.干 == 干("庚"):
         子时天干 = 干("丙")
-    if 日柱.干 == 干("丙") or 日柱.干 == 干("辛"):
+    if 起时日柱.干 == 干("丙") or 起时日柱.干 == 干("辛"):
         子时天干 = 干("戊")
-    if 日柱.干 == 干("丁") or 日柱.干 == 干("壬"):
+    if 起时日柱.干 == 干("丁") or 起时日柱.干 == 干("壬"):
         子时天干 = 干("庚")
-    if 日柱.干 == 干("戊") or 日柱.干 == 干("癸"):
+    if 起时日柱.干 == 干("戊") or 起时日柱.干 == 干("癸"):
         子时天干 = 干("壬")
 
     时柱 = 干支(子时天干 + (时辰 - 支("子")), 时辰)
 
     # [7] 起課時刻之前最近的一個節氣（節或中氣），[8] 起課時刻之後的下一個中氣（下次換將），
     # [9] 完整的節氣邊界（JSON 用）。[5]、[6] 維持原意（本月的節與其後的中氣），供既有 HTML 盤面使用。
-    # 註：節氣時刻來自 eacal，為 UTC+8；起課時間也視為 UTC+8。
+    # 註：節氣時刻來自 eacal，為 UTC+8。
     def fmt(term):
         return "{} {}".format(term[0], datetime.datetime.strftime(term[2], "%Y-%m-%d %H:%M:%S"))
 
