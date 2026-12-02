@@ -141,6 +141,7 @@ class TimeBasis:
             "civil_time": self.civil.strftime(fmt),
             "utc_offset": self.civil.strftime("%z"),
             "utc_time": self.utc.strftime(fmt),
+            "calendar_time_utc8": self.calendar_time.strftime(fmt),
             "zhan_shi_basis": self.zhan_shi_basis,
             "zhan_shi_time": self.zhan_shi_time.strftime(fmt),
             "longitude": self.longitude,

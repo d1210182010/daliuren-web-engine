@@ -38,6 +38,7 @@ class ShiPanResponse(BaseModel):
     message: str
     html_content: Optional[str] = None 
     time_basis: Optional[Dict[str, Any]] = None
+    data: Optional["ShiPanJsonData"] = None
 
 # ==========================================================
 # 強型別 JSON-First 回傳模型
@@ -96,6 +97,47 @@ class TianDiPanState(BaseModel):
     tian_pan: str = Field(..., description="天盤落宮地支")
     tian_jiang: str = Field(..., description="天盤地支所乘之天將")
 
+class BranchPosition(BaseModel):
+    branch: str = Field(..., description="地支")
+    earth_plate_position: str = Field(..., description="此支在天盤上所臨的地盤地支")
+    tian_jiang: str = Field(..., description="此支所乘天將")
+    appears_in: List[str] = Field(..., description="以天盤神出現在哪些課傳（第一課…第四課、初傳、中傳、末傳）")
+
+class ShenShaItem(BranchPosition):
+    name: str = Field(..., description="神煞名稱")
+    basis: str = Field(..., description="取法依據：太歲、月建或日干支")
+
+class ShenShaData(BaseModel):
+    items: List[ShenShaItem]
+    not_implemented: List[str] = Field(..., description="取法尚未確立、目前未計算的神煞")
+
+class NianMingEntry(BaseModel):
+    ganzhi: str
+    branch: str
+    shang_shen: str = Field(..., description="此支地盤上的天盤神（年命上神）")
+    appears_in: List[str] = Field(..., description="此支以天盤神出現在哪些課傳")
+
+class NianMing(BaseModel):
+    gender: str
+    birth_year: int
+    ben_ming: NianMingEntry = Field(..., description="本命")
+    xing_nian: NianMingEntry = Field(..., description="行年")
+    note: str
+
+class GuiRen(BaseModel):
+    branch: str = Field(..., description="貴人所乘的天盤地支")
+    earth_plate_position: str = Field(..., description="貴人所臨的地盤地支")
+    direction: str = Field(..., description="天將順布或逆布")
+    day_night: str = Field(..., description="晝貴或夜貴")
+
+class WangShuai(BaseModel):
+    yue_jian: str = Field(..., description="月建（依實際交節時刻）")
+    ri_gan: str
+    ri_zhi: str
+    chu: str
+    zhong: str
+    mo: str
+
 class ShiPanJsonData(BaseModel):
     basic_info: BasicInfo = Field(..., description="基本曆法與空亡資訊")
     time_basis: Optional[Dict[str, Any]] = Field(None, description="本課採用的時間基準、換日與晝夜規則")
@@ -103,8 +145,18 @@ class ShiPanJsonData(BaseModel):
     si_ke: SiKeData = Field(..., description="四課主客現狀數據")
     tian_di_pan: Dict[str, TianDiPanState] = Field(..., description="完整天地盤與十二神佈局 (地盤十二宮映射)")
     格局: List[str] = Field(..., description="觸發之大六壬卦體格局清單")
+    chart_type: Optional[str] = Field(None, description="事占或命盤")
+    query_matter: Optional[str] = Field(None, description="占測之事")
+    nian_ming: Optional[NianMing] = Field(None, description="本命與行年")
+    yue_su: Optional[str] = Field(None, description="月宿：月亮所在宮（以地支表示）")
+    gui_ren: Optional[GuiRen] = Field(None, description="貴人位置與天將順逆")
+    xun_shou: Optional[str] = Field(None, description="旬首")
+    wang_shuai: Optional[WangShuai] = Field(None, description="以月建論日干、日支與三傳的旺相休囚死")
+    shen_sha: Optional[ShenShaData] = Field(None, description="神煞：名稱、取法依據、位置與是否入課傳")
 
 class ShiPanJsonResponse(BaseModel):
     status: str
     message: str
     data: Optional[ShiPanJsonData] = None
+
+ShiPanResponse.model_rebuild()
