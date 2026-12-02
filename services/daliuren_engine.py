@@ -4,6 +4,7 @@ import os
 from opencc import OpenCC
 from app.repo_core.common import GetLi, GetShiChen, DiZHiList
 from app.repo_core.shipan.shipan import ShiPan, MinGPan
+from app.repo_core.ganzhiwuxin import 支
 
 # OpenCC 建構時需載入字典檔，共用單一實例避免每次請求重複載入
 _CC = OpenCC('s2t')
@@ -47,7 +48,6 @@ def generate_shipan(req_data) -> str:
     return _to_traditional(sq.toHml)
 
 def generate_shipan_json(req_data) -> dict:
-    from ganzhiwuxin.ganzhiwuxin import 支
 
     sp = _get_engine_object(req_data)
     clean_str = _to_traditional
@@ -74,8 +74,9 @@ def generate_shipan_json(req_data) -> dict:
                 "hour": clean_str(sp.四柱与节气[3])
             },
             "solar_terms": {
-                "current": clean_str(sp.四柱与节气[5]),
-                "next": clean_str(sp.四柱与节气[6])
+                "current": clean_str(sp.四柱与节气[7]),
+                "next": clean_str(sp.四柱与节气[8]),
+                **{k: clean_str(v) for k, v in sp.四柱与节气[9].items()}
             },
             "yue_jiang": clean_str(sp.yueJiang),
             "zhan_shi": clean_str(sp.zhanShi),

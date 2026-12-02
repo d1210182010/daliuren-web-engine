@@ -32,8 +32,15 @@ class FourPillars(BaseModel):
     hour: str = Field(..., description="時柱干支")
 
 class SolarTerms(BaseModel):
-    current: str = Field(..., description="當前節氣與交接時間")
-    next: str = Field(..., description="下一中氣與交接時間")
+    current: str = Field(..., description="起課時刻之前最近的節氣（節或中氣）與交接時間")
+    next: str = Field(..., description="起課時刻之後的下一個中氣（下次換月將）與交接時間")
+    previous_solar_term: Optional[str] = Field(None, description="最近一個已交接的節或中氣")
+    next_solar_term: Optional[str] = Field(None, description="下一個節或中氣")
+    previous_jie: Optional[str] = Field(None, description="最近一個已交接的節（決定月建）")
+    next_jie: Optional[str] = Field(None, description="下一個節")
+    previous_zhongqi: Optional[str] = Field(None, description="最近一個已交接的中氣（決定月將）")
+    next_zhongqi: Optional[str] = Field(None, description="下一個中氣")
+    yue_jiang_effective_at: Optional[str] = Field(None, description="目前月將開始生效的時刻（UTC+8）")
 
 class BasicInfo(BaseModel):
     time: str = Field(..., description="西元起課標準時間")
