@@ -19,6 +19,7 @@ def GetShiChen(h):
 
 
 日界选项 = ("zi_start", "zi_zheng")
+换将选项 = ("zhongqi", "lunar_first")
 
 
 # 取得占日的历法数据
@@ -29,9 +30,13 @@ def GetShiChen(h):
 #           未提供時視為與占時時間相同（即假設占時時間就是 UTC+8，與舊版行為一致）。
 # 日界："zi_start" 子初換日（23 點起換日，時干依新日）；
 #       "zi_zheng" 子正換日（午夜換日；23 點的晚子時不換日，時干依次日日干起）。
-def GetLi(y, m, d, h, minu, sec, 节气时间=None, 日界="zi_start"):
+# 换将："zhongqi" 過中氣換將（預設）；
+#       "lunar_first" 農曆初一換將，月將取月建（農曆月）之六合，閏月沿用上月（伍劍虹實踐）。
+def GetLi(y, m, d, h, minu, sec, 节气时间=None, 日界="zi_start", 换将="zhongqi"):
     if 日界 not in 日界选项:
         raise ValueError("日界只接受 {}".format("、".join(日界选项)))
+    if 换将 not in 换将选项:
+        raise ValueError("换将只接受 {}".format("、".join(换将选项)))
     timeString = "{0}-{1:02d}-{2:02d} {3:02d}:{4:02d}:{5:02d}".format(
         y, m, d, h, minu, sec
     )
@@ -108,8 +113,14 @@ def GetLi(y, m, d, h, minu, sec, 节气时间=None, 日界="zi_start"):
 
     # 月將：直接由起課時刻之前最近一個已交接的「中氣」決定，不經月柱。
     # 中氣 num 1 雨水→亥、3 春分→戌……21 冬至→丑、23 大寒→子（每過一個中氣逆退一位）。
-    已過中气 = [term for term in terms if term[1] % 2 == 1 and term[2] <= now]
-    换将_name, 换将_num, 换将Time = 已過中气[-1]
+    if 换将 == "zhongqi":
+        已過中气 = [term for term in terms if term[1] % 2 == 1 and term[2] <= now]
+        换将_name, 换将_num, 换将Time = 已過中气[-1]
+    else:
+        # 農曆初一換將：本朔望月所含中氣（閏月沿用上月）即定本月月將
+        from app.repo_core.common.lunar_month import lunar_month
+        换将_num, _, 初一 = lunar_month(now, terms)
+        换将Time = datetime.datetime.combine(初一, datetime.time(0))
     月将 = 支("亥") + (-((换将_num - 1) // 2))
 
     时辰 = GetShiChen(h)

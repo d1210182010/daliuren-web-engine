@@ -29,6 +29,17 @@ class ShiPanRequest(BaseModel):
         "civil", description="占時取法：civil 民用時間、local_mean 地方平太陽時、true_solar 真太陽時（後兩者需要經度）")
     day_boundary: Literal["zi_start", "zi_zheng"] = Field(
         "zi_start", description="換日：zi_start 子初換日（23 點）、zi_zheng 子正換日（午夜，晚子時依次日日干起時）")
+    # 取三傳與換將的流派（預設為現行通行取法，結果與舊版相同）
+    school: Literal["standard", "wu_jianhong"] = Field(
+        "standard", description="流派預設組合：standard 通行（大六壬大全）、wu_jianhong 伍劍虹《大六壬精義》")
+    shehai_rule: Optional[Literal["shegui_benjia", "mengzhong_xianjian"]] = Field(
+        None, description="覆寫涉害取法：shegui_benjia 涉歸本家、mengzhong_xianjian 孟仲先見")
+    fuyin_yigui_rule: Optional[Literal["xing_chain", "zhi_shang"]] = Field(
+        None, description="覆寫乙癸日伏吟中傳：xing_chain 迤邐刑之、zhi_shang 中傳取支上")
+    fuyin_zixing_rule: Optional[Literal["written", "chong_xing"]] = Field(
+        None, description="覆寫伏吟初傳自刑時的中傳：written 陽日支上陰日干上、chong_xing 中傳取沖末傳取刑")
+    yue_jiang_rule: Optional[Literal["zhongqi", "lunar_first"]] = Field(
+        None, description="覆寫換將時點：zhongqi 過中氣、lunar_first 農曆初一（月將取月建之六合）")
     day_night_rule: Optional[Literal["manual", "maoyou", "horizon"]] = Field(
         None, description="晝夜判定：manual 用 is_daytime、maoyou 占時卯至申為晝、horizon 依經緯度計算日出日落。"
                           "未填時：有 is_daytime 用 manual，否則用 maoyou")
@@ -141,6 +152,7 @@ class WangShuai(BaseModel):
 class ShiPanJsonData(BaseModel):
     basic_info: BasicInfo = Field(..., description="基本曆法與空亡資訊")
     time_basis: Optional[Dict[str, Any]] = Field(None, description="本課採用的時間基準、換日與晝夜規則")
+    school: Optional[Dict[str, Any]] = Field(None, description="本課採用的流派與各項取法")
     san_chuan: SanChuanData = Field(..., description="三傳事態軌跡數據")
     si_ke: SiKeData = Field(..., description="四課主客現狀數據")
     tian_di_pan: Dict[str, TianDiPanState] = Field(..., description="完整天地盤與十二神佈局 (地盤十二宮映射)")

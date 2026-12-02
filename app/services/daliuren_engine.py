@@ -4,6 +4,7 @@ from app.repo_core.shipan.shipan import ShiPan, MinGPan
 from app.repo_core.ganzhiwuxin import 支
 from app.services.time_basis import build_time_basis
 from app.services import structured
+from app.services.school import resolve_school, engine_settings
 
 # OpenCC 建構時需載入字典檔，共用單一實例避免每次請求重複載入
 _CC = OpenCC('s2t')
@@ -36,7 +37,7 @@ def build_request_time_basis(req_data):
     )
 
 
-def _time_note(tb) -> str:
+def _time_note(tb, school) -> str:
     # 注意：日期前不可有空白，前端以「名稱 空白 日期」的格式辨識節氣
     parts = ["時間基準：{}（{}）".format(_ZHAN_SHI_BASIS_LABEL[tb.zhan_shi_basis],
                                     tb.zhan_shi_time.strftime("%Y-%m-%d %H:%M:%S"))]
@@ -50,14 +51,18 @@ def _time_note(tb) -> str:
             tb.sunrise.strftime("%H:%M") if tb.sunrise else "無",
             tb.sunset.strftime("%H:%M") if tb.sunset else "無")
     parts.append(day_night)
+    if school["preset"] != "standard" or school["label"].endswith("（自訂）"):
+        parts.append("流派：{}".format(school["label"]))
     return "；".join(parts)
 
 
 def _get_engine_object(req_data):
     tb = build_request_time_basis(req_data)
+    school = resolve_school(req_data)
+    liupai, huanjiang = engine_settings(school)
     t = tb.zhan_shi_time
     li_data = GetLi(t.year, t.month, t.day, t.hour, t.minute, t.second,
-                    节气时间=tb.calendar_time, 日界=tb.day_boundary)
+                    节气时间=tb.calendar_time, 日界=tb.day_boundary, 换将=huanjiang)
     yuejiang_str = DiZHiList[li_data[4].num - 1]
     zhanshi_str = DiZHiList[GetShiChen(t.hour).num - 1]
 
@@ -66,15 +71,16 @@ def _get_engine_object(req_data):
         t.year, t.month, t.day, t.hour, t.minute, t.second,
         yuejiang_str, zhanshi_str, tb.is_daytime,
         req_data.query_matter, req_data.gender, req_data.birth_year,
-        节气时间=tb.calendar_time, 日界=tb.day_boundary, 时间说明=_time_note(tb),
+        节气时间=tb.calendar_time, 日界=tb.day_boundary, 时间说明=_time_note(tb, school),
+        流派=liupai, 换将=huanjiang,
     )
-    return sp, tb
+    return sp, tb, school
 
 
 def generate_shipan_bundle(req_data):
     """同一次起課產生 (HTML 盤面, 結構化課式資料)，兩者來自同一個 ShiPan 物件。"""
-    sp, tb = _get_engine_object(req_data)
-    return _to_traditional(sp.toHml), _build_data(sp, tb)
+    sp, tb, school = _get_engine_object(req_data)
+    return _to_traditional(sp.toHml), _build_data(sp, tb, school)
 
 
 def generate_shipan_with_time_basis(req_data):
@@ -91,7 +97,7 @@ def generate_shipan_json(req_data) -> dict:
     return generate_shipan_bundle(req_data)[1]
 
 
-def _build_data(sp, tb) -> dict:
+def _build_data(sp, tb, school) -> dict:
     clean_str = _to_traditional
 
     kw_list = [clean_str(k) for k in sp.空亡]
@@ -126,6 +132,7 @@ def _build_data(sp, tb) -> dict:
             "kong_wang": kw_list
         },
         "time_basis": tb.to_dict(),
+        "school": school,
         "san_chuan": {
             "chu": {
                 "liu_qin": clean_str(sp.sc.六亲[0]),
