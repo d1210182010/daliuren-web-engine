@@ -568,10 +568,42 @@
         <label>時 <input type="number" id="hour" min="0" max="23"></label>
         <label>分 <input type="number" id="minute" min="0" max="59"></label>
 
-        <label style="margin-left:10px;">法則: 
+        <label style="margin-left:10px;">法則:
             <select id="daynight-rule">
                 <option value="traditional">卯酉分界 (傳統)</option>
                 <option value="astronomical">真實地平線 (天文)</option>
+            </select>
+        </label>
+
+        <label style="margin-left:10px;" title="輸入的時間視為此地的當地時間；天文晝夜與真太陽時也依此地經緯度計算">地點:
+            <select id="location">
+                <option value="121.5654,25.0330,Asia/Taipei" selected>台北</option>
+                <option value="120.6736,24.1477,Asia/Taipei">台中</option>
+                <option value="120.3014,22.6273,Asia/Taipei">高雄</option>
+                <option value="114.1694,22.3193,Asia/Hong_Kong">香港</option>
+                <option value="113.5439,22.1987,Asia/Macau">澳門</option>
+                <option value="116.4074,39.9042,Asia/Shanghai">北京</option>
+                <option value="121.4737,31.2304,Asia/Shanghai">上海</option>
+                <option value="113.2644,23.1291,Asia/Shanghai">廣州</option>
+                <option value="104.0665,30.5728,Asia/Shanghai">成都</option>
+                <option value="103.8198,1.3521,Asia/Singapore">新加坡</option>
+                <option value="101.6869,3.1390,Asia/Kuala_Lumpur">吉隆坡</option>
+                <option value="139.6917,35.6895,Asia/Tokyo">東京</option>
+            </select>
+        </label>
+
+        <label style="margin-left:10px;" title="占時（時辰）與日柱以哪一種時間計算">占時:
+            <select id="zhan-shi-basis">
+                <option value="civil" selected>民用時間</option>
+                <option value="local_mean">地方平太陽時</option>
+                <option value="true_solar">真太陽時</option>
+            </select>
+        </label>
+
+        <label style="margin-left:10px;">換日:
+            <select id="day-boundary">
+                <option value="zi_start" selected>子初 (23 點)</option>
+                <option value="zi_zheng">子正 (0 點)</option>
             </select>
         </label>
 
@@ -761,22 +793,6 @@
             }
         }
 
-        function determineDaytime(year, month, day, hour, minute, rule) {
-            const timeDecimal = hour + minute / 60;
-            if (rule === 'traditional') {
-                return (timeDecimal >= 5.0 && timeDecimal < 17.0);
-            } else {
-                const date = new Date(year, month - 1, day);
-                const start = new Date(year, 0, 0);
-                const diff = date - start;
-                const dayOfYear = Math.floor(diff / 86400000);
-                const sunOffset = Math.sin((dayOfYear - 80) / 365 * Math.PI * 2) * 0.85;
-                const sunrise = 6.0 - sunOffset;
-                const sunset = 18.0 + sunOffset;
-                return (timeDecimal >= sunrise && timeDecimal < sunset);
-            }
-        }
-
         async function triggerEngine() {
             // 🔴 新增：防連點鎖定機制 (開始) - 鎖死按鈕並改變外觀
             const calcBtn = document.querySelector('button[onclick="triggerEngine()"]');
@@ -819,8 +835,10 @@
             let queryMatterVal = document.getElementById('query_matter').value.trim();
             if (!queryMatterVal) queryMatterVal = "測算所占";
 
-            const isDay = determineDaytime(y, m, d, h, min, rule);
-            const ruleLabel = rule === 'traditional' ? "傳統卯酉" : "真實地平線";
+            // 晝夜、占時與換日一律交由後端依時區與經緯度計算
+            const [lon, lat, tz] = document.getElementById('location').value.split(',');
+            const zhanShiBasis = document.getElementById('zhan-shi-basis').value;
+            const dayBoundary = document.getElementById('day-boundary').value;
 
             const payload = {
                 year: y,
@@ -831,7 +849,12 @@
                 second: 0,
                 gender: genderVal,
                 birth_year: birthYearVal,
-                is_daytime: isDay,
+                day_night_rule: rule === 'traditional' ? 'maoyou' : 'horizon',
+                timezone: tz,
+                longitude: parseFloat(lon),
+                latitude: parseFloat(lat),
+                zhan_shi_basis: zhanShiBasis,
+                day_boundary: dayBoundary,
                 is_mingpan: false,
                 query_matter: queryMatterVal
             };
@@ -846,6 +869,12 @@
                 });
                 if (!response.ok) throw new Error("伺服器回傳錯誤");
                 const data = await response.json();
+                const tb = data.time_basis || {};
+                let ruleLabel = rule === 'traditional' ? "傳統卯酉" : "天文日出日落";
+                if (tb.day_night_rule === 'horizon') {
+                    const hm = t => t ? t.slice(11, 16) : "無";
+                    ruleLabel += `（日出 ${hm(tb.sunrise)}・日落 ${hm(tb.sunset)}）`;
+                }
 
                 const tempDiv = document.createElement('div');
                 tempDiv.innerHTML = data.html_content;

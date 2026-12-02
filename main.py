@@ -3,7 +3,8 @@ from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from app.models.schemas import ShiPanRequest, ShiPanResponse, ShiPanJsonResponse
-from app.services.daliuren_engine import generate_shipan, generate_shipan_json
+from app.services.time_basis import TimeBasisError
+from app.services.daliuren_engine import generate_shipan_with_time_basis, generate_shipan_json
 
 app = FastAPI(title="大六壬 Web排盤介面 API", version="2.2.1")
 
@@ -60,13 +61,16 @@ async def sitemap():
 async def create_shipan(request: ShiPanRequest):
     try:
         # 呼叫六壬 HTML 渲染引擎
-        html_result = generate_shipan(request)
+        html_result, time_basis = generate_shipan_with_time_basis(request)
         
         return ShiPanResponse(
             status="success",
             message="六壬盤起課成功",
-            html_content=html_result
+            html_content=html_result,
+            time_basis=time_basis
         )
+    except TimeBasisError as e:
+        raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"起課失敗: {str(e)}")
 
@@ -84,6 +88,8 @@ async def create_shipan_json(request: ShiPanRequest):
             message="六壬純數據結構序列化成功",
             data=json_result
         )
+    except TimeBasisError as e:
+        raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"JSON結構提取失敗: {str(e)}")
 
