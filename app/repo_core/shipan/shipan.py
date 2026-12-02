@@ -972,6 +972,7 @@ class 天将盘():
             self.__guiren = self.yeGui[str(self.__gan)]
 
         guiRenDiPan = 支("子") + (self.__guiren - self.__天盘[支("子")])  # 贵人地盘之支
+        self.__guiRenDiPan = guiRenDiPan
 
         si = 支("巳")
         xu = 支("戌")
@@ -981,6 +982,16 @@ class 天将盘():
     @property
     def 逆(self):
         return self.__mi
+
+    @property
+    def 贵人(self):
+        """貴人所乘的天盤地支（依日干與晝夜查表）"""
+        return self.__guiren
+
+    @property
+    def 贵人地盘(self):
+        """貴人所臨的地盤地支（決定順布或逆布）"""
+        return self.__guiRenDiPan
 
     def __getitem__(self, key):
         '''

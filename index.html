@@ -901,38 +901,32 @@
                 const progressContainer = document.createElement('div');
                 progressContainer.className = 'progress-container';
                 progressContainer.style.display = 'none';
-                let solarTerms = [];
-                infoDivs.forEach(div => {
-                    const match = div.innerText.match(/([^\s]+)\s+(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})/);
-                    if (match) solarTerms.push({
-                        name: match[1],
-                        timeStr: match[2],
-                        time: new Date(match[2].replace(/-/g, '/'))
-                    });
-                });
-                if (solarTerms.length >= 2) {
-                    const jieTime = solarTerms[0].time.getTime();
-                    const qiTime = solarTerms[1].time.getTime();
-                    const inputTime = new Date(`${payload.year}/${payload.month}/${payload.day} ${payload.hour}:${payload.minute}:00`).getTime();
-                    const nextJieTime = qiTime + (qiTime - jieTime);
-                    if (inputTime >= jieTime && inputTime <= nextJieTime + 86400000) {
-                        progressContainer.style.display = 'block';
-                        let currentStage = "",
-                            labelStart = "",
-                            labelEnd = "",
-                            percent = 0;
-                        if (inputTime <= qiTime) {
-                            currentStage = `目前位於【${solarTerms[0].name}】至【${solarTerms[1].name}】之上半月氣數`;
-                            labelStart = solarTerms[0].name;
-                            labelEnd = solarTerms[1].name;
-                            percent = ((inputTime - jieTime) / (qiTime - jieTime) * 100);
+                // 節氣進度：直接使用後端的實際交節時刻（UTC+8），不再由盤面文字推估
+                const chart = data.data;
+                window.lastChart = chart;
+                if (chart) {
+                    const st = chart.basic_info.solar_terms;
+                    const parseTerm = t => {
+                        const m = (t || '').match(/^(\S+)\s+(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}:\d{2})$/);
+                        return m ? { name: m[1], time: new Date(`${m[2]}T${m[3]}+08:00`).getTime() } : null;
+                    };
+                    const prevJie = parseTerm(st.previous_jie), nextJie = parseTerm(st.next_jie);
+                    const prevQi = parseTerm(st.previous_zhongqi), nextQi = parseTerm(st.next_zhongqi);
+                    const ct = chart.time_basis.calendar_time_utc8.replace(' ', 'T');
+                    const now = new Date(`${ct}+08:00`).getTime();
+                    if (prevJie && nextJie && prevQi && nextQi) {
+                        const jiang = chart.basic_info.yue_jiang;
+                        let currentStage, labelStart, labelEnd, from, to;
+                        if (prevQi.time > prevJie.time) {
+                            // 本月中氣已過：月將已經更換，下一個節換月建
+                            currentStage = `已過【${prevQi.name}】中氣，月將已換為「${jiang}」；交【${nextJie.name}】後換月建`;
+                            labelStart = prevQi.name; labelEnd = nextJie.name; from = prevQi.time; to = nextJie.time;
                         } else {
-                            currentStage = `已過【${solarTerms[1].name}】中氣，月將準備交接`;
-                            labelStart = solarTerms[1].name;
-                            labelEnd = "交下個節令";
-                            percent = ((inputTime - qiTime) / (nextJieTime - qiTime) * 100);
+                            currentStage = `目前位於【${prevJie.name}】至【${nextQi.name}】之間，月將為「${jiang}」；交【${nextQi.name}】中氣後換將`;
+                            labelStart = prevJie.name; labelEnd = nextQi.name; from = prevJie.time; to = nextQi.time;
                         }
-                        percent = percent > 100 ? 100 : percent.toFixed(1);
+                        const percent = Math.min(100, Math.max(0, (now - from) / (to - from) * 100)).toFixed(1);
+                        progressContainer.style.display = 'block';
                         progressContainer.innerHTML = `<div class="progress-title">${currentStage}</div><div class="progress-bar-bg"><div class="progress-bar-fill" style="width: ${percent}%;"></div></div><div class="progress-labels"><span>${labelStart}</span><span class="progress-percent">本區間已過 ${percent}%</span><span>${labelEnd}</span></div>`;
                     }
                 }
@@ -1157,68 +1151,60 @@
             }
         }
 
+        // 由後端結構化課式資料產生給 AI 的文字（不解析畫面）
+        function chartToText(c) {
+            const b = c.basic_info, tb = c.time_basis || {};
+            const NL = "\n";
+            const kw = x => x.is_kong_wang ? '(空)' : '';
+            const pos = p => p.appears_in && p.appears_in.length ? `，入${p.appears_in.join('、')}` : '';
+            const basisName = {civil: '民用時間', local_mean: '地方平太陽時', true_solar: '真太陽時'};
+            const ruleName = {manual: '手動指定', maoyou: '傳統卯酉', horizon: '天文日出日落'};
+            const lines = [];
+            lines.push("【大六壬 排盤數據】", "=========================", "");
+            lines.push("[基本資訊]");
+            lines.push(`起課時間：${b.time}（${tb.timezone || 'UTC+08:00'}）`);
+            if (tb.zhan_shi_basis) {
+                const sun = tb.sunrise || tb.sunset ? `（日出 ${tb.sunrise ? tb.sunrise.slice(11, 16) : '無'}，日落 ${tb.sunset ? tb.sunset.slice(11, 16) : '無'}）` : '';
+                lines.push(`時間基準：${basisName[tb.zhan_shi_basis]} ${tb.zhan_shi_time}；換日：${tb.day_boundary === 'zi_zheng' ? '子正' : '子初'}；晝夜判定：${ruleName[tb.day_night_rule]}${sun}`);
+            }
+            lines.push(`占事：${c.query_matter || '未填'}（${c.chart_type || '事占'}）`);
+            lines.push(`四柱：${b.four_pillars.year} ${b.four_pillars.month} ${b.four_pillars.day} ${b.four_pillars.hour}`);
+            lines.push(`節氣：${b.solar_terms.previous_jie}；${b.solar_terms.previous_zhongqi}；下一中氣 ${b.solar_terms.next_zhongqi}`);
+            lines.push(`月將：${b.yue_jiang}　占時：${b.zhan_shi}　${b.day_night}　旬首：${c.xun_shou}　空亡：${b.kong_wang.join('')}　月宿：${c.yue_su}`);
+            if (c.gui_ren) lines.push(`貴人：${c.gui_ren.day_night}乘${c.gui_ren.branch}，臨${c.gui_ren.earth_plate_position}，天將${c.gui_ren.direction}布`);
+            if (c.nian_ming) {
+                const n = c.nian_ming;
+                lines.push(`年命：${n.gender}，本命 ${n.ben_ming.ganzhi}（上神 ${n.ben_ming.shang_shen}${pos(n.ben_ming)}），行年 ${n.xing_nian.ganzhi}（上神 ${n.xing_nian.shang_shen}${pos(n.xing_nian)}）`);
+            }
+            const ws = c.wang_shuai || {};
+            lines.push("", "[三傳]");
+            [['初傳', 'chu'], ['中傳', 'zhong'], ['末傳', 'mo']].forEach(([label, k]) => {
+                const x = c.san_chuan[k];
+                lines.push(`${label}：${x.liu_qin} ${x.dun_gan || '　'} ${x.di_zhi}${kw(x)} 乘${x.tian_jiang}　${ws[k] || ''}`);
+            });
+            lines.push("", "[四課]");
+            ['ke1', 'ke2', 'ke3', 'ke4'].forEach((k, i) => {
+                const x = c.si_ke[k];
+                lines.push(`第${'一二三四'[i]}課：${x.ke_shang}／${x.ke_xia} 乘${x.tian_jiang}`);
+            });
+            if (ws.yue_jian) lines.push("", `[旺衰]（月建 ${ws.yue_jian}）日干 ${ws.ri_gan}，日支 ${ws.ri_zhi}`);
+            lines.push("", "[天地盤]（地盤：天盤 天將）");
+            lines.push(Object.entries(c.tian_di_pan).map(([d, v]) => `${d}：${v.tian_pan}${b.kong_wang.includes(v.tian_pan) ? '(空)' : ''} ${v.tian_jiang}`).join('　'));
+            lines.push("", "[卦體]", c['格局'].join('、'));
+            if (c.shen_sha) {
+                const inKC = c.shen_sha.items.filter(s => s.appears_in.length);
+                lines.push("", "[神煞（入課傳）]");
+                lines.push(inKC.length ? inKC.map(s => `${s.name}（${s.basis}）${s.branch}${pos(s)}，乘${s.tian_jiang}`).join(NL) : "無");
+                lines.push("[神煞（其他）]");
+                lines.push(c.shen_sha.items.filter(s => !s.appears_in.length).map(s => `${s.name}${s.branch}`).join('　'));
+            }
+            return lines.join(NL) + NL;
+        }
+
         function copyChartData() {
             const container = document.getElementById('shipan-container');
-            if (container.style.display === 'none' || container.innerHTML === '') return;
-            let text = "【大六壬 排盤數據】\n=========================\n\n";
-            const info = document.querySelector('.info-section');
-            if (info) text += "[基本資訊]\n" + info.innerText.trim().replace(/\n{2,}/g, '\n') + "\n\n";
-            const scTable = document.querySelector('.sanchuan-table');
-            if (scTable) {
-                text += "[三傳]\n";
-                scTable.querySelectorAll('tr').forEach((row, i) => {
-                    const cells = Array.from(row.querySelectorAll('td')).map(td => {
-                        let clone = td.cloneNode(true);
-                        clone.querySelectorAll('.wx-tag').forEach(e => e.remove());
-                        let val = clone.innerText.replace(/\s+/g, '').trim();
-                        if (td.classList.contains('kw-hollow')) val += '(空)';
-                        return val;
-                    }).filter(t => t !== '');
-                    const label = i === 0 ? '初傳' : i === 1 ? '中傳' : '末傳';
-                    if (cells.length > 0) text += `${label}：${cells.join('\t')}\n`;
-                });
-                text += "\n";
-            }
-
-            const badges = document.querySelectorAll('.ju-name-badge');
-            badges.forEach(b => text += b.innerText + "\n");
-            if (badges.length > 0) text += "\n";
-
-            const skTable = document.querySelector('.sike-table');
-            if (skTable) {
-                text += "[四課] (由右至左：第四課 至 第一課)\n";
-                skTable.querySelectorAll('tr').forEach((row) => {
-                    const cells = Array.from(row.querySelectorAll('td')).map(td => {
-                        let clone = td.cloneNode(true);
-                        clone.querySelectorAll('.wx-tag').forEach(e => e.remove());
-                        clone.querySelectorAll('.sk-arrow').forEach(e => {
-                            e.innerText = `(${e.innerText})`;
-                        });
-                        return clone.innerText.replace(/\s+/g, '').trim();
-                    });
-                    text += cells.join('\t') + "\n";
-                });
-                text += "\n";
-            }
-            const tpTable = document.querySelector('.tianpan-table');
-            if (tpTable) {
-                text += "[天地盤] (外圈天將，內圈地支)\n";
-                tpTable.querySelectorAll('tr').forEach(row => {
-                    const cells = Array.from(row.querySelectorAll('td')).map(td => {
-                        if (td.childNodes.length === 0) return '　';
-                        let clone = td.cloneNode(true);
-                        clone.querySelectorAll('.wx-tag, .sk-arrow').forEach(e => e.remove());
-                        let val = clone.innerText.replace(/\s+/g, '').trim();
-                        if (td.classList.contains('kw-hollow')) val += '(空)';
-                        return val === '' ? '　' : val;
-                    });
-                    text += cells.join('\t') + "\n";
-                });
-                text += "\n";
-            }
-            const guati = document.querySelector('.guati-section');
-            if (guati) text += "[卦體]\n" + guati.innerText.trim() + "\n";
-
+            if (container.style.display === 'none' || container.innerHTML === '' || !window.lastChart) return;
+            const text = chartToText(window.lastChart);
             navigator.clipboard.writeText(text).then(() => {
                 const btn = document.getElementById('btn-copy');
                 const orig = btn.innerHTML;

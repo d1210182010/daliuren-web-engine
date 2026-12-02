@@ -1,4 +1,4 @@
-from ganzhiwuxin import 干, 支
+from app.repo_core.ganzhiwuxin import 干, 支
 
 
 def do_驿马(sp, shenShaJson):
@@ -305,3 +305,20 @@ def do__支仪(sp, shenShaJson):
     else:
         日奇 = 支("未") + (__g - 支("午"))
     shenShaJson["日"]["支仪"] = 日奇
+
+
+# 以下三項為通行取法，無流派爭議：日祿（十干祿）、月破（月建之衝）、歲破（太歲之衝）
+十干禄 = {"甲": "寅", "乙": "卯", "丙": "巳", "丁": "午", "戊": "巳",
+         "己": "午", "庚": "申", "辛": "酉", "壬": "亥", "癸": "子"}
+
+
+def do_日禄(sp, shenShaJson):
+    shenShaJson["日"]["日禄"] = 支(十干禄[str(sp.四课.干)])
+
+
+def do_月破(sp, shenShaJson):
+    shenShaJson["月"]["月破"] = sp.四柱与节气[1].支 + 6
+
+
+def do_岁破(sp, shenShaJson):
+    shenShaJson["年"]["岁破"] = sp.四柱与节气[0].支 + 6

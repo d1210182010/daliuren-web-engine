@@ -3,6 +3,7 @@ from app.repo_core.common import GetLi, GetShiChen, DiZHiList
 from app.repo_core.shipan.shipan import ShiPan, MinGPan
 from app.repo_core.ganzhiwuxin import 支
 from app.services.time_basis import build_time_basis
+from app.services import structured
 
 # OpenCC 建構時需載入字典檔，共用單一實例避免每次請求重複載入
 _CC = OpenCC('s2t')
@@ -70,18 +71,27 @@ def _get_engine_object(req_data):
     return sp, tb
 
 
+def generate_shipan_bundle(req_data):
+    """同一次起課產生 (HTML 盤面, 結構化課式資料)，兩者來自同一個 ShiPan 物件。"""
+    sp, tb = _get_engine_object(req_data)
+    return _to_traditional(sp.toHml), _build_data(sp, tb)
+
+
 def generate_shipan_with_time_basis(req_data):
     """回傳 (HTML 盤面, 時間基準 dict)。"""
-    sp, tb = _get_engine_object(req_data)
-    return _to_traditional(sp.toHml), tb.to_dict()
+    html, data = generate_shipan_bundle(req_data)
+    return html, data["time_basis"]
 
 
 def generate_shipan(req_data) -> str:
-    return generate_shipan_with_time_basis(req_data)[0]
+    return generate_shipan_bundle(req_data)[0]
 
 
 def generate_shipan_json(req_data) -> dict:
-    sp, tb = _get_engine_object(req_data)
+    return generate_shipan_bundle(req_data)[1]
+
+
+def _build_data(sp, tb) -> dict:
     clean_str = _to_traditional
 
     kw_list = [clean_str(k) for k in sp.空亡]
@@ -146,5 +156,7 @@ def generate_shipan_json(req_data) -> dict:
             "ke4": {"ke_shang": clean_str(sp.sk.支阴神), "ke_xia": clean_str(sp.sk.支阳神), "tian_jiang": clean_str(sp.tianJiang[sp.sk.支阴神])}
         },
         "tian_di_pan": tian_di_pan_data,
-        "格局": [clean_str(g) for g in sp.格局]
+        "格局": [clean_str(g) for g in sp.格局],
+        "chart_type": "命盤" if isinstance(sp, MinGPan) else "事占",
+        **structured.extras(sp, clean_str),
     }
