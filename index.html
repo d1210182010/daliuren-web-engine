@@ -146,6 +146,71 @@
             background: var(--accent-red);
         }
         
+        .btn-pro {
+            position: relative;
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            padding: 7px 14px;
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: 2px;
+            letter-spacing: 1px;
+            transition: 0.3s;
+        }
+
+        .btn-pro:hover,
+        .btn-pro[aria-expanded="true"] {
+            color: var(--text-main);
+            border-color: var(--text-main);
+            background: #E6E2D8;
+        }
+
+        .pro-dot {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--accent-red);
+        }
+
+        .pro-dot[hidden] {
+            display: none;
+        }
+
+        .pro-panel {
+            flex-basis: 100%;
+            display: flex;
+            gap: 12px 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            border-top: 1px dashed var(--border-color);
+            padding-top: 12px;
+        }
+
+        .pro-panel[hidden] {
+            display: none;
+        }
+
+        .pro-hint {
+            flex-basis: 100%;
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .pro-reset {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            text-decoration: underline;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
         .btn-toggle-qi {
             background: #E6E2D8;
             color: var(--text-main);
@@ -523,6 +588,7 @@
                 padding: 14px 12px;
                 gap: 10px;
                 width: 100%;
+                box-sizing: border-box;
             }
             .control-panel label { font-size: 0.92em; }
             .control-panel input,
@@ -568,14 +634,24 @@
         <label>時 <input type="number" id="hour" min="0" max="23"></label>
         <label>分 <input type="number" id="minute" min="0" max="59"></label>
 
-        <label style="margin-left:10px;">法則:
-            <select id="daynight-rule">
-                <option value="traditional">卯酉分界 (傳統)</option>
-                <option value="astronomical">真實地平線 (天文)</option>
+        <label style="margin-left:10px;">性別:
+            <select id="gender">
+                <option value="0" selected>男</option>
+                <option value="1">女</option>
             </select>
         </label>
+        <label>本命年: <input type="number" id="birth_year" placeholder="未填同起課年" style="width: 95px;" title="請輸入求測者西元出生年，未填則自動以起課年計算"></label>
+        <label>占事: <input type="text" id="query_matter" placeholder="測算所占" style="width: 120px; text-align: left;"></label>
 
-        <label style="margin-left:10px;" title="輸入的時間視為此地的當地時間；天文晝夜與真太陽時也依此地經緯度計算">地點:
+        <button class="btn-primary" style="margin-left:10px;" onclick="triggerEngine()">起 課</button>
+        <button id="btn-pro" class="btn-pro" type="button" onclick="togglePro()" aria-expanded="false" aria-controls="pro-panel" title="進階設定：地點、占時、換日、晝夜與流派">⚙ Pro<span id="pro-dot" class="pro-dot" hidden title="進階設定已變更"></span></button>
+        <button id="btn-qi" class="btn-toggle-qi" onclick="toggleQiMode()">👁️ 開啟氣數透視</button>
+        <button id="btn-copy" class="btn-primary btn-copy" onclick="copyChartData()">📋 複製盤面給AI</button>
+
+        <div id="pro-panel" class="pro-panel" hidden>
+            <div class="pro-hint">進階設定：不調整也能正常起課。預設為台北、民用時間、子初換日、卯酉分界、通行流派。</div>
+
+        <label title="輸入的時間視為此地的當地時間；天文晝夜與真太陽時也依此地經緯度計算">地點:
             <select id="location">
                 <option value="121.5654,25.0330,Asia/Taipei" selected>台北</option>
                 <option value="120.6736,24.1477,Asia/Taipei">台中</option>
@@ -592,7 +668,7 @@
             </select>
         </label>
 
-        <label style="margin-left:10px;" title="占時（時辰）與日柱以哪一種時間計算">占時:
+        <label title="占時（時辰）與日柱以哪一種時間計算">占時:
             <select id="zhan-shi-basis">
                 <option value="civil" selected>民用時間</option>
                 <option value="local_mean">地方平太陽時</option>
@@ -600,25 +676,29 @@
             </select>
         </label>
 
-        <label style="margin-left:10px;">換日:
+        <label>換日:
             <select id="day-boundary">
                 <option value="zi_start" selected>子初 (23 點)</option>
                 <option value="zi_zheng">子正 (0 點)</option>
             </select>
         </label>
 
-        <label style="margin-left:10px;">性別: 
-            <select id="gender">
-                <option value="0" selected>男</option>
-                <option value="1">女</option>
+        <label>晝夜:
+            <select id="daynight-rule">
+                <option value="traditional" selected>卯酉分界 (傳統)</option>
+                <option value="astronomical">真實地平線 (天文)</option>
             </select>
         </label>
-        <label>本命年: <input type="number" id="birth_year" placeholder="未填同起課年" style="width: 95px;" title="請輸入求測者西元出生年，未填則自動以起課年計算"></label>
-        <label>占事: <input type="text" id="query_matter" placeholder="測算所占" style="width: 120px; text-align: left;"></label>
 
-        <button class="btn-primary" style="margin-left:10px;" onclick="triggerEngine()">起 課</button>
-        <button id="btn-qi" class="btn-toggle-qi" onclick="toggleQiMode()">👁️ 開啟氣數透視</button>
-        <button id="btn-copy" class="btn-primary btn-copy" onclick="copyChartData()">📋 複製盤面給AI</button>
+        <label title="取三傳與換將的流派：通行為《大六壬大全》一系；伍劍虹為《大六壬精義》的涉害孟仲先見、伏吟取法與農曆初一換將">流派:
+            <select id="school">
+                <option value="standard" selected>通行（大全）</option>
+                <option value="wu_jianhong">伍劍虹《精義》</option>
+            </select>
+        </label>
+
+            <button type="button" class="pro-reset" onclick="resetPro()">恢復預設</button>
+        </div>
     </div>
 
     <div class="ad-container">
@@ -777,7 +857,47 @@
                     if (e.key === 'Enter') triggerEngine();
                 });
             });
+
+            // Pro 進階設定：預設收合；只記住使用者自己打開過的狀態
+            Object.keys(PRO_DEFAULTS).forEach(id => {
+                document.getElementById(id).addEventListener('change', updateProDot);
+            });
+            let proOpen = false;
+            try { proOpen = localStorage.getItem('proOpen') === '1'; } catch (e) {}
+            setProOpen(proOpen);
+            updateProDot();
         });
+
+        // Pro 面板內各選項的預設值（與後端預設一致）
+        const PRO_DEFAULTS = {
+            'location': '121.5654,25.0330,Asia/Taipei',
+            'zhan-shi-basis': 'civil',
+            'day-boundary': 'zi_start',
+            'daynight-rule': 'traditional',
+            'school': 'standard'
+        };
+
+        function setProOpen(open) {
+            document.getElementById('pro-panel').hidden = !open;
+            document.getElementById('btn-pro').setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        function togglePro() {
+            const open = document.getElementById('pro-panel').hidden;
+            setProOpen(open);
+            try { localStorage.setItem('proOpen', open ? '1' : '0'); } catch (e) {}
+        }
+
+        // 有任何進階設定不是預設值時，在 Pro 按鈕上標一個紅點，避免收合後忘記
+        function updateProDot() {
+            const changed = Object.entries(PRO_DEFAULTS).some(([id, v]) => document.getElementById(id).value !== v);
+            document.getElementById('pro-dot').hidden = !changed;
+        }
+
+        function resetPro() {
+            Object.entries(PRO_DEFAULTS).forEach(([id, v]) => { document.getElementById(id).value = v; });
+            updateProDot();
+        }
 
         function toggleQiMode() {
             const body = document.body;
@@ -855,6 +975,7 @@
                 latitude: parseFloat(lat),
                 zhan_shi_basis: zhanShiBasis,
                 day_boundary: dayBoundary,
+                school: document.getElementById('school').value,
                 is_mingpan: false,
                 query_matter: queryMatterVal
             };
@@ -917,7 +1038,17 @@
                     if (prevJie && nextJie && prevQi && nextQi) {
                         const jiang = chart.basic_info.yue_jiang;
                         let currentStage, labelStart, labelEnd, from, to;
-                        if (prevQi.time > prevJie.time) {
+                        const lunarFirst = chart.school && chart.school.yue_jiang_rule === 'lunar_first';
+                        if (lunarFirst) {
+                            // 農曆初一換將：進度條仍顯示節氣區間，文字說明月將生效日
+                            const eff = st.yue_jiang_effective_at.slice(0, 10);
+                            const inSecondHalf = prevQi.time > prevJie.time;
+                            currentStage = `依農曆初一換將：本月月將「${jiang}」，自 ${eff}（初一）起`;
+                            labelStart = inSecondHalf ? prevQi.name : prevJie.name;
+                            labelEnd = inSecondHalf ? nextJie.name : nextQi.name;
+                            from = inSecondHalf ? prevQi.time : prevJie.time;
+                            to = inSecondHalf ? nextJie.time : nextQi.time;
+                        } else if (prevQi.time > prevJie.time) {
                             // 本月中氣已過：月將已經更換，下一個節換月建
                             currentStage = `已過【${prevQi.name}】中氣，月將已換為「${jiang}」；交【${nextJie.name}】後換月建`;
                             labelStart = prevQi.name; labelEnd = nextJie.name; from = prevQi.time; to = nextJie.time;
@@ -1166,6 +1297,10 @@
             if (tb.zhan_shi_basis) {
                 const sun = tb.sunrise || tb.sunset ? `（日出 ${tb.sunrise ? tb.sunrise.slice(11, 16) : '無'}，日落 ${tb.sunset ? tb.sunset.slice(11, 16) : '無'}）` : '';
                 lines.push(`時間基準：${basisName[tb.zhan_shi_basis]} ${tb.zhan_shi_time}；換日：${tb.day_boundary === 'zi_zheng' ? '子正' : '子初'}；晝夜判定：${ruleName[tb.day_night_rule]}${sun}`);
+            }
+            if (c.school) {
+                const sl = c.school.labels;
+                lines.push(`流派：${c.school.label}（涉害 ${sl.shehai_rule}；乙癸伏吟 ${sl.fuyin_yigui_rule}；伏吟自刑 ${sl.fuyin_zixing_rule}；${sl.yue_jiang_rule}）`);
             }
             lines.push(`占事：${c.query_matter || '未填'}（${c.chart_type || '事占'}）`);
             lines.push(`四柱：${b.four_pillars.year} ${b.four_pillars.month} ${b.four_pillars.day} ${b.four_pillars.hour}`);

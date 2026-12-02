@@ -35,11 +35,29 @@ def 干Of寄宫(d):
     return ganList
 
 
+# 取三傳的流派設定。預設值為現行通行取法（《大六壬大全》一系），與舊版結果相同。
+#   涉害：     "涉归本家"（克數深淺）／"孟仲先见"（孟先、仲次、季不取；同位從寅順數先見者）
+#   伏吟乙癸： "迤逦刑"（初傳干上，中末依刑遞取）／"中传支上"（中傳一律取支上，末傳刑沖）
+#   伏吟自刑： "书面"（初傳自刑：陽日中取支上、陰日中取干上）／
+#              "冲刑"（丁己辛日、或依書面取得的中傳亦為自刑時：中傳取沖、末傳取刑；乙癸日不適用）
+默认流派 = {"涉害": "涉归本家", "伏吟乙癸": "迤逦刑", "伏吟自刑": "书面"}
+流派选项 = {"涉害": ("涉归本家", "孟仲先见"), "伏吟乙癸": ("迤逦刑", "中传支上"), "伏吟自刑": ("书面", "冲刑")}
+
+
+def 整理流派(流派=None):
+    结果 = dict(默认流派)
+    for k, v in (流派 or {}).items():
+        if k not in 流派选项 or v not in 流派选项[k]:
+            raise ValueError("流派設定 {}={} 不正確".format(k, v))
+        结果[k] = v
+    return 结果
+
+
 class ShiPan():
 
     def __init__(self, year, month, day, hour, minutes,
                  second, 月将, 占时, 昼占=True, 占测的事="", 性别=0, 生年=2018,
-                 节气时间=None, 日界="zi_start", 时间说明=None):
+                 节气时间=None, 日界="zi_start", 时间说明=None, 流派=None, 换将="zhongqi"):
         # year..second 為占時時間（當地時鐘）；节气时间 為 UTC+8 曆法時刻，見 GetLi 說明
         self.year = year
         self.month = month
@@ -56,8 +74,10 @@ class ShiPan():
         self.节气时间 = 节气时间
         self.日界 = 日界
         self.时间说明 = 时间说明
+        self.流派 = 整理流派(流派)
+        self.换将 = 换将
         self.四柱与节气 = GetLi(year, month, day, hour, minutes, second,
-                           节气时间=节气时间, 日界=日界)
+                           节气时间=节气时间, 日界=日界, 换将=换将)
         __月宿时间 = 节气时间 if 节气时间 is not None else datetime.datetime(
             year, month, day, hour, minutes, second)
         self.moonMansion = getMoonMansion(__月宿时间.year, __月宿时间.month, __月宿时间.day,
@@ -66,7 +86,7 @@ class ShiPan():
         self.空亡 = self.__空亡
         self.tp = TianPan(self.yueJiang, self.zhanShi)
         self.sk = SiKe(self.tp, self.占日)
-        self.sc = SanChuan(self.tp, self.sk)
+        self.sc = SanChuan(self.tp, self.sk, self.流派)
         self.tianJiang = 天将盘(self.tp, self.sk, self.昼占)
         self.本命, self.行年 = self.__年命()
         self.格局 = self.sc.格局
@@ -430,13 +450,14 @@ class SanChuan():
     bazhuan = (干支(干("甲"), 支("寅")), 干支(干("庚"), 支("申")),
                干支(干("丁"), 支("未")), 干支(干("己"), 支("未")))
 
-    def __init__(self, t, s):
+    def __init__(self, t, s, 流派=None):
         if not isinstance(t, TianPan):
             raise ValueError("{0} 不是天盘".format(t))
         if not isinstance(s, SiKe):
             raise ValueError("{0} 不是四课".format(s))
         self.__天盘 = t
         self.__四课 = s
+        self.__流派 = 整理流派(流派)
         self.__初 = None
         self.__中 = None
         self.__末 = None
@@ -553,6 +574,29 @@ class SanChuan():
             return self.__涉害(result)  # 多个俱比
 
     def __涉害(self, ke):
+        if self.__流派["涉害"] == "孟仲先见":
+            return self.__涉害孟仲先见(ke)
+        return self.__涉害涉归本家(ke)
+
+    def __涉害孟仲先见(self, ke):
+        """孟深仲淺季無取：所臨地盤在孟者先取，無孟取仲；同在孟或同在仲，從地盤寅順數先見者取；
+        皆在季，陽日取干上神、陰日取支上神（伍劍虹《大六壬精義》，陳公獻《大六壬指南》一系）。"""
+        寅 = 支("寅")
+        孟 = [支("寅"), 支("巳"), 支("申"), 支("亥")]
+        仲 = [支("子"), 支("卯"), 支("午"), 支("酉")]
+        for 位, 名 in ((孟, "見機卦"), (仲, "察微卦")):
+            候选 = [k for k in ke if self.__天盘.临(k[0]) in 位]
+            if 候选:
+                候选.sort(key=lambda k: (self.__天盘.临(k[0]) - 寅) % 12)
+                __初 = 候选[0][0]
+                self.__type.append("涉害卦")
+                self.__type.append(名)
+                return (__初, self.__天盘[__初], self.__天盘[self.__天盘[__初]])
+        __初 = self.__四课.干阳神 if self.__四课.干.属阳 else self.__四课.支阳神
+        self.__type.append("涉害卦")
+        return (__初, self.__天盘[__初], self.__天盘[self.__天盘[__初]])
+
+    def __涉害涉归本家(self, ke):
 
         '''
         格式
@@ -738,16 +782,46 @@ class SanChuan():
             return (chu, self.__四课.干阳神, self.__四课.干阳神)
 
     def __伏呤(self):
+        乙癸 = self.__四课.干 in (干("乙"), 干("癸"))
         # 六乙、六癸日
-        if self.__四课.干 in (干("乙"), 干("癸")) or self.__四课.干.属阳:
+        if 乙癸 or self.__四课.干.属阳:
             chu = self.__四课.干阳神
         else:
             # 阴日，非六乙日、六癸
             chu = self.__四课.支阳神
-        for i in range(1, 13):
-            if chu.刑(支(i)):
-                zhong = 支(i)
-                break
+
+        def 刑神(b):
+            for i in range(1, 13):
+                if b.刑(支(i)):
+                    return 支(i)
+
+        def 末传(zhong, chu):
+            # 中传自刑，或初、中互刑（如子、卯），末取中所冲之神
+            mo = 刑神(zhong)
+            if mo == zhong or zhong.刑(chu):
+                mo = zhong + 6
+            return mo
+
+        def 收尾(chu, zhong, mo):
+            self.__type.append("自任卦" if self.__四课.干.属阳 else "自信卦")
+            return (chu, zhong, mo)
+
+        # 伍劍虹：「六乙六癸克發用，中傳支上末刑沖」
+        if 乙癸 and self.__流派["伏吟乙癸"] == "中传支上":
+            zhong = self.__四课.支阳神
+            return 收尾(chu, zhong, 末传(zhong, chu))
+
+        # 伍劍虹課例：初傳自刑時中傳取沖、末傳取刑（壬辰、壬午、丁己辛日支上自刑）
+        if not 乙癸 and 刑神(chu) == chu and self.__流派["伏吟自刑"] == "冲刑":
+            书面中传 = self.__四课.支阳神 if self.__四课.干.属阳 else self.__四课.干阳神
+            if not self.__四课.干.属阳 or 刑神(书面中传) == 书面中传:
+                zhong = chu + 6
+                mo = 刑神(zhong)
+                if mo == zhong:
+                    mo = zhong + 6
+                return 收尾(chu, zhong, mo)
+
+        zhong = 刑神(chu)
 
         # 初为自刑，阳日、六乙日、六癸日取支上神为中传
         if chu == zhong:
@@ -1016,10 +1090,10 @@ class 天将盘():
 class MinGPan(ShiPan):
     def __init__(self, year, month, day, hour, minutes,
                  second, 月将, 占时, 昼占=True, 占测的事="", 性别=0, 生年=2018,
-                 节气时间=None, 日界="zi_start", 时间说明=None):
+                 节气时间=None, 日界="zi_start", 时间说明=None, 流派=None, 换将="zhongqi"):
         super().__init__(year, month, day, hour, minutes,
                          second, 月将, 占时, 昼占, 占测的事, 性别=性别, 生年=生年,
-                         节气时间=节气时间, 日界=日界, 时间说明=时间说明)
+                         节气时间=节气时间, 日界=日界, 时间说明=时间说明, 流派=流派, 换将=换将)
         self.命宫 = self.四柱与节气[0].支
         self.三限 = self.__三限
         self.大运流年 = self.__大运流年()
