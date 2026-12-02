@@ -1300,7 +1300,7 @@
             }
             if (c.school) {
                 const sl = c.school.labels;
-                lines.push(`流派：${c.school.label}（涉害 ${sl.shehai_rule}；乙癸伏吟 ${sl.fuyin_yigui_rule}；伏吟自刑 ${sl.fuyin_zixing_rule}；${sl.yue_jiang_rule}）`);
+                lines.push(`流派：${c.school.label}（涉害 ${sl.shehai_rule}；乙癸伏吟 ${sl.fuyin_yigui_rule}；伏吟自刑 ${sl.fuyin_zixing_rule}；伏吟 ${sl.fuyin_huxing_rule}；${sl.yue_jiang_rule}）`);
             }
             lines.push(`占事：${c.query_matter || '未填'}（${c.chart_type || '事占'}）`);
             lines.push(`四柱：${b.four_pillars.year} ${b.four_pillars.month} ${b.four_pillars.day} ${b.four_pillars.hour}`);
