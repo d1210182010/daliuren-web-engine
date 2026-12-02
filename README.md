@@ -82,6 +82,15 @@ uvicorn app.main:app --reload
 
 本專案前端採用純粹的 HTML/JS/CSS 撰寫，無需額外編譯。請直接使用瀏覽器 (推薦 Chrome 或 Edge) 開啟專案根目錄下的 `index.html` 檔案，即可開始起課。
 
+### 5. 執行測試
+
+```bash
+pip install pytest
+python -m pytest
+```
+
+`tests/` 內含曆法邊界（子時換日、交節當天換月、中氣換將）與 JSON 端點的回歸測試。
+
 ## 致謝
 
 本專案的大六壬排盤核心演算法基於[daliurenpython-zh-tw](https://github.com/d1210182010/daliurenpython-zh-tw)，修改自開源專案 [daliurenpython](https://github.com/wlhyl/dalurenpython)。特此致謝原作者在底層曆法與九宗法上的基礎貢獻。

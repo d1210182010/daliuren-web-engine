@@ -47,7 +47,7 @@ def generate_shipan(req_data) -> str:
     return _to_traditional(sq.toHml)
 
 def generate_shipan_json(req_data) -> dict:
-    from ganzhiwuxin.ganzhiwuxin import 支
+    from app.repo_core.ganzhiwuxin import 支
 
     sp = _get_engine_object(req_data)
     clean_str = _to_traditional
@@ -74,8 +74,8 @@ def generate_shipan_json(req_data) -> dict:
                 "hour": clean_str(sp.四柱与节气[3])
             },
             "solar_terms": {
-                "current": clean_str(sp.四柱与节气[5]),
-                "next": clean_str(sp.四柱与节气[6])
+                "current": clean_str(sp.四柱与节气[7]),
+                "next": clean_str(sp.四柱与节气[8])
             },
             "yue_jiang": clean_str(sp.yueJiang),
             "zhan_shi": clean_str(sp.zhanShi),

@@ -57,7 +57,7 @@ def generate_shipan_json(req_data) -> dict:
     # 動態萃取完整天地盤與十二神佈局
     tian_di_pan_data = {}
     for dz in ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"]:
-        from ganzhiwuxin.ganzhiwuxin import 支
+        from app.repo_core.ganzhiwuxin import 支
         dz_obj = 支(dz)
         tp_branch = sp.tp[dz_obj]
         tian_di_pan_data[dz] = {
@@ -75,8 +75,8 @@ def generate_shipan_json(req_data) -> dict:
                 "hour": clean_str(sp.四柱with_term if False else sp.四柱隔 if False else sp.四柱与节气[3])
             },
             "solar_terms": {
-                "current": clean_str(sp.四柱与节气[5]),
-                "next": clean_str(sp.四柱与节气[6])
+                "current": clean_str(sp.四柱与节气[7]),
+                "next": clean_str(sp.四柱与节气[8])
             },
             "yue_jiang": clean_str(sp.yueJiang),
             "zhan_shi": clean_str(sp.zhanShi),
