@@ -97,3 +97,18 @@ def test_all_sixty_days_build_and_html_matches_json(offset):
     for k in ("chu", "zhong", "mo"):
         assert sc[k]["di_zhi"] in text
     assert len(data["shen_sha"]["items"]) >= 38
+
+
+# 本專案採用的十干貴人（晝, 夜）。壬癸採晝巳夜卯（另有晝卯夜巳的取法，本專案不採用）。
+GUI_REN = {"甲": ("丑", "未"), "乙": ("子", "申"), "丙": ("亥", "酉"), "丁": ("亥", "酉"),
+           "戊": ("丑", "未"), "己": ("子", "申"), "庚": ("丑", "未"), "辛": ("午", "寅"),
+           "壬": ("巳", "卯"), "癸": ("巳", "卯")}
+
+
+@pytest.mark.parametrize("offset", range(10))
+@pytest.mark.parametrize("daytime", [True, False], ids=["晝", "夜"])
+def test_gui_ren_table_for_all_ten_stems(offset, daytime):
+    day = datetime.date(2026, 1, 1) + datetime.timedelta(days=offset)  # 連續十日涵蓋十干
+    data = generate_shipan_json(request(month=day.month, day=day.day, hour=10, minute=0, is_daytime=daytime))
+    stem = data["basic_info"]["four_pillars"]["day"][0]
+    assert data["gui_ren"]["branch"] == GUI_REN[stem][0 if daytime else 1]
