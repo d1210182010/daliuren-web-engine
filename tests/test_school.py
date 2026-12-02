@@ -17,7 +17,7 @@ from app.services.daliuren_engine import generate_shipan_json
 
 BR = "子丑寅卯辰巳午未申酉戌亥"
 GAN = "甲乙丙丁戊己庚辛壬癸"
-WU = {"涉害": "孟仲先见", "伏吟乙癸": "中传支上", "伏吟自刑": "冲刑"}
+WU = {"涉害": "孟仲先见", "伏吟乙癸": "中传支上", "伏吟自刑": "冲刑", "伏吟互刑": "取刑"}
 SNAPSHOT = os.path.join(os.path.dirname(__file__), "data", "sanchuan_720_standard.json")
 
 
@@ -52,7 +52,7 @@ def test_wu_only_changes_shehai_and_fuyin():
     standard = all_720()
     wu = all_720(WU)
     changed = [k for k in standard if standard[k].split("|")[0] != wu[k].split("|")[0]]
-    assert len(changed) == 37
+    assert len(changed) == 40
     for k in changed:
         assert any(t in standard[k] for t in ("涉害", "見機", "察微", "復等", "自任", "自信")), k
 
@@ -89,6 +89,14 @@ def test_fuyin_yigui_zhong_from_zhishang():
 def test_fuyin_zixing_chong_xing(day, standard, wu):
     assert chuan(day, "子")[0] == standard
     assert chuan(day, "子", WU)[0] == wu
+
+
+@pytest.mark.parametrize("day", ["丁卯", "己卯", "辛卯"])
+def test_fuyin_zi_mao_huxing(day):
+    # 陰日伏吟支上卯發用，卯刑子為中傳；子卯互刑：通行末取子之沖午，伍劍虹末仍取子之刑卯
+    assert chuan(day, "子")[0] == "卯子午"
+    assert chuan(day, "子", WU)[0] == "卯子卯"
+    assert chuan(day, "子", {"伏吟互刑": "取刑"})[0] == "卯子卯"
 
 
 # ---------- 農曆初一換將 ----------

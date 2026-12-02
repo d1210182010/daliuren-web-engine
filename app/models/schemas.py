@@ -38,6 +38,8 @@ class ShiPanRequest(BaseModel):
         None, description="覆寫乙癸日伏吟中傳：xing_chain 迤邐刑之、zhi_shang 中傳取支上")
     fuyin_zixing_rule: Optional[Literal["written", "chong_xing"]] = Field(
         None, description="覆寫伏吟初傳自刑時的中傳：written 陽日支上陰日干上、chong_xing 中傳取沖末傳取刑")
+    fuyin_huxing_rule: Optional[Literal["chong", "xing"]] = Field(
+        None, description="覆寫伏吟初中子卯互刑時的末傳：chong 取中傳之沖、xing 取中傳之刑（回到初傳）")
     yue_jiang_rule: Optional[Literal["zhongqi", "lunar_first"]] = Field(
         None, description="覆寫換將時點：zhongqi 過中氣、lunar_first 農曆初一（月將取月建之六合）")
     day_night_rule: Optional[Literal["manual", "maoyou", "horizon"]] = Field(
